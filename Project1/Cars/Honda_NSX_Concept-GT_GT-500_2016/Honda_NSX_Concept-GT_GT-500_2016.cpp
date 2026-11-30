@@ -8,7 +8,7 @@ VehicleDefinition NSX_GT500::CreateDefinition()
     // 1. Mass / chassis
     // ---------------------------------------------------------
     car.mass = 1100.0f;
-    car.frontWeightDistribution = 0.50f;
+    car.frontWeightDistribution = 0.42f;
     car.yawInertiaScale = 1.0f;
     car.pitchInertiaScale = 1.0f;
     car.rollInertiaScale = 1.0f;
@@ -18,11 +18,9 @@ VehicleDefinition NSX_GT500::CreateDefinition()
     car.bodyHeight = 1.21f;
     car.Offset_X = 0.95f;
     car.Offset_Y = 0.15f;
-    //car.Offset_Z_Front = 1.914f;
-    //car.Offset_Z_Back = 1.386f;
+    car.Offset_Z_Front = 1.914f;
+    car.Offset_Z_Back = 1.386f;
 
-    car.Offset_Z_Front = 1.650f;
-    car.Offset_Z_Back = 1.650f;
 
     car.Offset_Z = car.Offset_Z_Front + car.Offset_Z_Back;
 

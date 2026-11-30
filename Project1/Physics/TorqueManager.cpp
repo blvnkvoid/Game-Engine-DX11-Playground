@@ -49,7 +49,8 @@ TorqueOutput TorqueManager::Update(float throttle, float drivenWheelAngularVel, 
     float rpmAlpha = 1.0f - exp(-18.0f * deltaTime);
     m_currentRPM += (targetRPM - m_currentRPM) * rpmAlpha;
 
-    float engineBrakeTorque = m_engineBrakeTorque * (m_currentRPM / m_engine.redlineRPM);
+    //float engineBrakeTorque = m_engineBrakeTorque * (m_currentRPM / m_engine.redlineRPM);
+    float engineBrakeTorque = 0.0f;
     float engineTorque = GetTorqueAtRPM(m_currentRPM) * throttle - engineBrakeTorque * (1.0f - throttle);
     float limiterStart = m_engine.limiterRPM - 150.0f;
 

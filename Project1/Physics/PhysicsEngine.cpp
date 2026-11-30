@@ -152,62 +152,17 @@ void PhysicsEngine::CreatePhysicsWorld()
     btTransform localTrans;
     localTrans.setIdentity();
 
-    localTrans.setOrigin(btVector3(0.0f, collisionHeight + 0.40f, 0.0f));
+    localTrans.setOrigin(btVector3(0.0f, collisionHeight, 0.0f));
 
     compound->addChildShape(localTrans, box);
 
-    // Analytical chassis inertia, independent of collision geometry.
-    const float mass = m_vehicle.mass;
-    const float width = m_vehicle.Offset_X * 2.0f + 0.20f;
-    const float length = m_vehicle.bodyLength + 0.20f;
-    const float height = m_vehicle.bodyHeight + 0.20f;
-
-    const float frontWeight = m_vehicle.frontWeightDistribution;
-    const float rearWeight = 1.0f - frontWeight;
-
-    const float frontMass = mass * frontWeight;
-    const float rearMass = mass * rearWeight;
-
-    // Equivalent longitudinal mass sections.
-    const float frontLength = length * rearWeight;
-    const float rearLength = length * frontWeight;
-
-    const float frontCenter = frontLength * 0.5f;
-    const float rearCenter = -rearLength * 0.5f;
-
-    // Longitudinal inertia contribution.
-    const float longitudinalInertia =
-        frontMass * (frontLength * frontLength / 12.0f +
-                     frontCenter * frontCenter) +
-        rearMass * (rearLength * rearLength / 12.0f +
-                    rearCenter * rearCenter);
-
-    const float lateralInertia =
-        mass * width * width / 12.0f;
-
-    const float verticalInertia =
-        mass * height * height / 12.0f;
-
-    const float pitchInertia =
-        longitudinalInertia + verticalInertia;
-
-    const float yawInertia =
-        longitudinalInertia + lateralInertia;
-
-    const float rollInertia =
-        lateralInertia + verticalInertia;
-
-    btVector3 localInertia(
-        pitchInertia * m_vehicle.pitchInertiaScale,
-        yawInertia * m_vehicle.yawInertiaScale,
-        rollInertia * m_vehicle.rollInertiaScale);
-
-
+    btVector3 localInertia(0, 0, 0);
+    compound->calculateLocalInertia(m_vehicle.mass, localInertia);
+    localInertia.setY(localInertia.y() * m_vehicle.yawInertiaScale);
+    localInertia.setX(localInertia.x() * m_vehicle.pitchInertiaScale);
+    localInertia.setZ(localInertia.z() * m_vehicle.rollInertiaScale);
 
     btTransform carTransform = m_startTransform;
-    carTransform.setOrigin(
-        carTransform.getOrigin() -
-        carTransform.getBasis().getColumn(1) * 0.40f);
     btDefaultMotionState *carMotionState = new btDefaultMotionState(carTransform);
     m_motionStates.push_back(carMotionState);
 
@@ -491,8 +446,6 @@ void PhysicsEngine::StepPhysics(float fixedDt, SharedVehicleInputs inputs)
     m_carBody->activate(true);
     btVector3 carUp = tr.getBasis().getColumn(1);
 
-    float tyreContactDistance[4] = {};
-
     for (int i = 0; i < 4; i++)
     {
         btVector3 localOff = m_handling->GetWheelLocalOffset(i);
@@ -506,7 +459,6 @@ void PhysicsEngine::StepPhysics(float fixedDt, SharedVehicleInputs inputs)
 
         //btCollisionWorld::ClosestRayResultCallback rayCallback(rayStart, rayEnd);
         //m_dynamicsWorld->rayTest(rayStart, rayEnd, rayCallback);
-
 
         GroundRayCallback rayCallback(rayStart, rayEnd);
         m_dynamicsWorld->rayTest(rayStart, rayEnd, rayCallback);
@@ -547,8 +499,6 @@ void PhysicsEngine::StepPhysics(float fixedDt, SharedVehicleInputs inputs)
         {
             btVector3 normal = rayCallback.m_hitNormalWorld;
 
-            hit.groundNormal = normal.normalized();
-
             if (normal.y() < 0.70f)
             {
                 hit.isGrounded = false;
@@ -565,16 +515,8 @@ void PhysicsEngine::StepPhysics(float fixedDt, SharedVehicleInputs inputs)
             g_DebugTelemetry.yNormal = normal.y();
             g_DebugTelemetry.groundY = rayCallback.m_hitPointWorld.y();
 
-            float contactDistance =
-                (rayCallback.m_hitPointWorld - rayStart).length() - raycastOffsetUp;
-
-            btVector3 wheelPointWorldOffset =
-                tr.getBasis() * localOff;
-
-            wheelPointWorldOffset -= carUp * contactDistance;
-
-            btVector3 velocityWorld =
-                m_carBody->getVelocityInLocalPoint(wheelPointWorldOffset);
+            btVector3 wheelPointWorldOffset = tr.getBasis() * localOff;
+            btVector3 velocityWorld = m_carBody->getVelocityInLocalPoint(wheelPointWorldOffset);
 
             hit.wheelVelocity.setX(velocityWorld.dot(tr.getBasis().getColumn(0)));
             hit.wheelVelocity.setY(velocityWorld.dot(tr.getBasis().getColumn(1)));
@@ -596,7 +538,6 @@ void PhysicsEngine::StepPhysics(float fixedDt, SharedVehicleInputs inputs)
             g_DebugTelemetry.tyreForceHeightError[i] = 0.0f;
         }
 
-        
         // Update the virtual planar wheel collision guard.
         // The sphere follows the suspension's estimated
         // wheel center, not just the static wheel offset.
@@ -625,13 +566,7 @@ void PhysicsEngine::StepPhysics(float fixedDt, SharedVehicleInputs inputs)
             ->SetWheelGuard(
                 i,
                 wheelCenter,
-                wheelRadius,groundHeight);
-
-        if (hit.isGrounded)
-        {
-            tyreContactDistance[i] = hit.hitDist;
-        }
-
+                wheelRadius, groundHeight);
 
         m_handling->ProcessSuspensionData(i, hit);
     }
@@ -669,8 +604,6 @@ void PhysicsEngine::StepPhysics(float fixedDt, SharedVehicleInputs inputs)
             btVector3 f = combinedAdvice.friction[i].force;
             btVector3 p = combinedAdvice.friction[i].offset;
 
-            p -= carUp * tyreContactDistance[i];
-            //p -= carUp * tyreContactDistance[i] * 0.10f;
             //if (p.length() > 500.0f)
             //  p = p + carCenter;
 
@@ -755,7 +688,7 @@ void PhysicsEngine::StepPhysics(float fixedDt, SharedVehicleInputs inputs)
         0.0f,
         rollTorque);
 
-    //m_carBody->applyTorque(rollBasis * localRollTorque);
+    m_carBody->applyTorque(rollBasis * localRollTorque);
 
     if (speedKmh < 1.0f && inputs.throttle < 0.1f && inputs.brake < 0.1f)
     {
@@ -769,23 +702,17 @@ void PhysicsEngine::StepPhysics(float fixedDt, SharedVehicleInputs inputs)
     btVector3 velocity = m_carBody->getLinearVelocity();
     float speed = velocity.length();
 
-if (speed > 0.1f)
+    if (speed > 0.1f)
     {
         constexpr float airDensity = 1.225f;
         float dynamicPressure = 0.5f * airDensity * speed * speed;
-
         float dragMagnitude = dynamicPressure * m_vehicle.dragCoefficient;
-
         btVector3 dragForce = -velocity.normalized() * dragMagnitude;
         m_carBody->applyCentralForce(dragForce);
-
         g_DebugTelemetry.dragMagnitude = dragMagnitude;
-
         float frontDownforce = dynamicPressure * m_vehicle.frontDownforceCoeff;
         float rearDownforce = dynamicPressure * m_vehicle.rearDownforceCoeff;
-
         btVector3 downDir = tr.getBasis().getColumn(1) * -1.0f;
-
         btVector3 frontPos = tr.getBasis() * btVector3(0, 0, 2.35f);
         btVector3 rearPos = tr.getBasis() * btVector3(0, 0, -1.60f);
 
@@ -806,14 +733,12 @@ if (speed > 0.1f)
 
     if (m_dynamicsWorld)
     {
-    
-    //    m_debugDrawer.lines.clear();
+
+        //    m_debugDrawer.lines.clear();
         //m_dynamicsWorld->debugDrawWorld();
 
         //m_dynamicsWorld->debugDrawObject();
         m_dynamicsWorld->stepSimulation(fixedDt, 0);
-
-      
     }
 
     // CHASSIS CONTACT TELEMETRY

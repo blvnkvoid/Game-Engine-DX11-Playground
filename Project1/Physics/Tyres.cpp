@@ -111,7 +111,11 @@ float Tire::Update(float verticalLoad, float slipAngle, float speed_kmh,
         return 0.0f;
     }
 
+    const auto &compoundData =
+        GetTyreCompoundData(m_tyre.tyreCompound);
+
     const float mu = m_tyre.frictionCoeff;
+    const float longitudinalMu = compoundData.longitudinalFrictionCoeff;
     const float widthFactor = kReferenceWidth / m_tyre.tyreWidth;
 
     const float loadRatio = Clamp(
@@ -122,6 +126,12 @@ float Tire::Update(float verticalLoad, float slipAngle, float speed_kmh,
     const float camberEffect = Clamp(
         1.0f + std::fabs(camberDeg) * m_tyre.camberGripStrength, 1.0f, 1.10f);
     const float maxFriction = (std::max)(0.0f, loadSensitiveMu * Fz * camberEffect);
+    const float loadSensitiveLongitudinalMu = Clamp(
+        longitudinalMu * (1.0f - 0.16f * (loadRatio - 1.0f)),
+        longitudinalMu * 0.72f,
+        longitudinalMu * 1.08f);
+
+    const float maxLongitudinalFriction = (std::max)(0.0f, loadSensitiveLongitudinalMu * Fz * camberEffect);
     const float effectiveStiffness = m_tyre.stiffness *
                                      std::pow(Fz / kReferenceLoad, kStiffnessExponent);
 
@@ -157,8 +167,8 @@ float Tire::Update(float verticalLoad, float slipAngle, float speed_kmh,
                 std::exp(-t * t);
     }
 
-    float freeLongitudinal =
-        std::copysign(longitudinalGrip * maxFriction, slipRatio);
+float freeLongitudinal =
+        std::copysign(longitudinalGrip * maxLongitudinalFriction, slipRatio);
 
     // Tyre Scrub 1.0
     constexpr float scrubStartAngle = 0.05f;
@@ -193,8 +203,14 @@ float Tire::Update(float verticalLoad, float slipAngle, float speed_kmh,
         freeLateral -= scrubForce * roadSideVel / travelSpeed;
     }
 
-    const float freeMagnitude = std::hypot(freeLateral, freeLongitudinal);
-    const float utilization = freeMagnitude / (std::max)(maxFriction, 1.0f);
+    const float lateralUtilization =
+        freeLateral / (std::max)(maxFriction, 1.0f);
+
+    const float longitudinalUtilization =
+        freeLongitudinal / (std::max)(maxLongitudinalFriction, 1.0f);
+
+    const float utilization =
+        std::hypot(lateralUtilization, longitudinalUtilization);
     float coupledScale = 1.0f;
     float blend = 0.0f;
     if (utilization > kCombinedSlipBlendStart)
@@ -215,20 +231,9 @@ float Tire::Update(float verticalLoad, float slipAngle, float speed_kmh,
         }
     }
     //const float targetLateral = freeLateral * coupledScale;
-    //const float targetLongitudinal = freeLongitudinal * coupledScale;
+    const float targetLateral = freeLateral;
+    const float targetLongitudinal = freeLongitudinal * coupledScale;
 
-    const float targetLateral = Clamp(
-        freeLateral, -maxFriction, maxFriction);
-
-    const float remainingLongitudinalGrip = std::sqrt(
-        (std::max)(0.0f,
-                   maxFriction * maxFriction -
-                       targetLateral * targetLateral));
-
-    const float targetLongitudinal = Clamp(
-        freeLongitudinal,
-        -remainingLongitudinalGrip,
-        remainingLongitudinalGrip);
 
     // Dynamic tyre relaxation.
     constexpr float relaxationLoadSensitivity = 0.30f;
@@ -285,23 +290,23 @@ float Tire::Update(float verticalLoad, float slipAngle, float speed_kmh,
         m_latForceBuffer = relaxedLateral;
     }
     m_longitudinalForce = Approach(m_longitudinalForce, targetLongitudinal, longitudinalRate, dt);
-    
-    
-    // Diagnostic: bypass tyre relaxation.
-    m_latForceBuffer = targetLateral;
-    m_longitudinalForce = targetLongitudinal;
 
-
+    
     float lateralForce = m_latForceBuffer;
     float longitudinalForce = m_longitudinalForce;
-    const float outputMagnitude = std::hypot(lateralForce, longitudinalForce);
+
+    const float outputUtilization = std::hypot(
+        lateralForce / (std::max)(maxFriction, 1.0f),
+        longitudinalForce / (std::max)(maxLongitudinalFriction, 1.0f));
+
     float outputScale = 1.0f;
-    if (outputMagnitude > maxFriction && outputMagnitude > 0.0f)
+
+    if (outputUtilization > 1.0f)
     {
-        outputScale = maxFriction / outputMagnitude;
-        lateralForce *= outputScale;
+        outputScale = 1.0f / outputUtilization;
         longitudinalForce *= outputScale;
     }
+
     m_longitudinalOutput = longitudinalForce;
 
     g_DebugTelemetry.lateralTargetForce[wheelIndex] = targetLateral;
