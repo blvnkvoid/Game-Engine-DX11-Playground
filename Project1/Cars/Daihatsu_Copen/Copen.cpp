@@ -19,6 +19,7 @@ VehicleDefinition Copen::CreateDefinition()
     car.Offset_Z_Front = 0.825f;
     car.Offset_Z_Back = 1.404f;
     car.bodyLength = 3.395f;
+    car.bodyHeight = 1.245f;
     car.Offset_Z = car.Offset_Z_Front + car.Offset_Z_Back;
 
     car.wheelOffsets[0] = btVector3(-(car.Offset_X), -(car.Offset_Y), car.Offset_Z_Front);
@@ -30,9 +31,9 @@ VehicleDefinition Copen::CreateDefinition()
     // ---------------------------------------------------------
     // 2. Aero
     // ---------------------------------------------------------
-    car.dragCoefficient = 0.38f;
-    car.frontDownforceCoeff = 0.050f;
-    car.rearDownforceCoeff = 0.050f;
+    car.dragCoefficient = 0.580f;
+    car.frontDownforceCoeff = -0.030f;
+    car.rearDownforceCoeff = -0.050f;
 
     // ---------------------------------------------------------
     // 3. Engine
@@ -137,8 +138,9 @@ VehicleDefinition Copen::CreateDefinition()
     car.frontTyres.CamberGain = -7.0f;
     car.frontTyres.wheelRadius = 0.285f;
     car.frontTyres.frontWheelInertia = 0.85f;
+    car.frontTyres.tyreWidth = 0.165f;
 
-
+    car.rearTyres.tyreWidth = 0.165f;
     car.rearTyres.staticCamber = -0.6f;
     car.rearTyres.camberGripStrength = 0.05f;
     car.rearTyres.CamberGain = -5.0f;

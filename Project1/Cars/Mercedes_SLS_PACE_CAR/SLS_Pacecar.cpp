@@ -17,6 +17,7 @@ VehicleDefinition SLS_Pacecar::CreateDefinition()
     // Current physics scale - old 0.92 value was from the old system.
     car.yawDamping = 0.0f;
     car.bodyLength = 4.638f;
+    car.bodyHeight = 1.262f;
     car.Offset_X = 0.86f;
     car.Offset_Y = 0.34f;
     car.Offset_Z_Front = 1.34f;
@@ -31,12 +32,12 @@ VehicleDefinition SLS_Pacecar::CreateDefinition()
     // ---------------------------------------------------------
     // 2. Aero
     // ---------------------------------------------------------
-    car.dragCoefficient = 0.37f;
+    car.dragCoefficient = 0.780f;
 
     // Road car / pace car:
     // some stability from aero, nowhere near race-car territory.
-    car.frontDownforceCoeff = 0.020f;
-    car.rearDownforceCoeff = 0.040f;
+    car.frontDownforceCoeff = 0.080f;
+    car.rearDownforceCoeff = 0.200f;
 
     // ---------------------------------------------------------
     // 3. Engine
@@ -166,10 +167,9 @@ VehicleDefinition SLS_Pacecar::CreateDefinition()
     car.frontTyres.CamberGain = -13.0f;
     car.frontTyres.wheelRadius = 0.340f;
     car.frontTyres.frontWheelInertia = 1.55f;
+    car.frontTyres.tyreWidth = 0.265f;
 
-    // Rear tyres
-
-
+    car.rearTyres.tyreWidth = 0.295f;
     car.rearTyres.staticCamber = -1.8f;
     car.rearTyres.camberGripStrength = 0.09f;
     car.rearTyres.CamberGain = -14.0f;

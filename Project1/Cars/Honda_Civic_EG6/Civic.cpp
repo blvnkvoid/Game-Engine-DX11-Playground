@@ -15,6 +15,7 @@ VehicleDefinition Civic::CreateDefinition()
     car.yawDamping = 0.0f;
     car.rollStiffness = 0.0f;
     car.bodyLength = 4.070f;
+    car.bodyHeight = 1.335f;
     car.Offset_X = 0.7375f;
     car.Offset_Y = 0.14f;
     car.Offset_Z_Front = 1.028f;
@@ -30,9 +31,9 @@ VehicleDefinition Civic::CreateDefinition()
     // ---------------------------------------------------------
     // 2. Aero
     // ---------------------------------------------------------
-    car.dragCoefficient = 0.34f;
-    car.frontDownforceCoeff = 0.015f;
-    car.rearDownforceCoeff = 0.010f;
+    car.dragCoefficient = 0.640f;
+    car.frontDownforceCoeff = -0.040f;
+    car.rearDownforceCoeff = -0.060f;
 
     // ---------------------------------------------------------
     // 3. Engine
@@ -130,15 +131,16 @@ VehicleDefinition Civic::CreateDefinition()
     // ---------------------------------------------------------
     // 9. Tyres
     // ---------------------------------------------------------
-    ApplyTyreCompound(car.frontTyres, TyreCompound::P2_Prototype2);
-    ApplyTyreCompound(car.rearTyres, TyreCompound::P2_Prototype2);
+    ApplyTyreCompound(car.frontTyres, TyreCompound::N1_Economic);
+    ApplyTyreCompound(car.rearTyres, TyreCompound::N1_Economic);
     car.frontTyres.staticCamber = -1.6f;
     car.frontTyres.camberGripStrength = 0.07f;
     car.frontTyres.CamberGain = -10.0f;
     car.frontTyres.wheelRadius = 0.308f;
     car.frontTyres.frontWheelInertia = 1.59f;
+    car.frontTyres.tyreWidth = 0.195f;
 
-
+    car.rearTyres.tyreWidth = 0.195f;
     car.rearTyres.staticCamber = -1.2f;
     car.rearTyres.camberGripStrength = 0.07f;
     car.rearTyres.CamberGain = -8.0f;

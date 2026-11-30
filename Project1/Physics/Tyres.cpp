@@ -10,7 +10,7 @@
 namespace
 {
 constexpr float kReferenceLoad = 3000.0f;
-constexpr float kStiffnessExponent = 0.80f;
+constexpr float kStiffnessExponent = 1.00f;
 constexpr float kMinimumRollingSpeed = 3.0f;
 constexpr float kReferenceRollingSpeed = 20.0f;
 constexpr float kMinimumRelaxationRate = 0.01f;
@@ -18,6 +18,7 @@ constexpr float kMaximumRelaxationRate = 80.0f;
 constexpr float kMinLoadForContact = 10.0f;
 constexpr float kCombinedSlipBlendStart = 0.82f;
 constexpr float kRecoveryRateMultiplier = 1.12f;
+constexpr float kReferenceWidth = 0.245f;
 
 inline float Clamp(float x, float lo, float hi)
 {
@@ -79,7 +80,7 @@ void Tire::SetTyreDefinition(const TyreDefinition &definition)
 float Tire::Update(float verticalLoad, float slipAngle, float speed_kmh,
                    float localVx, float localVy, float &outTheta, float &outFrictionCoeff,
                    float &outVx, float &outVy, float camberDeg, int wheelIndex,
-                   float slipRatio, float deltaTime)
+                   float slipRatio, float deltaTime, float roadForwardVel, float roadSideVel)
 {
     static unsigned long long tyreDebugTick = 0;
     if (wheelIndex == 0)
@@ -111,7 +112,11 @@ float Tire::Update(float verticalLoad, float slipAngle, float speed_kmh,
     }
 
     const float mu = m_tyre.frictionCoeff;
-    const float loadRatio = Clamp(Fz / kReferenceLoad, 0.35f, 2.5f);
+    const float widthFactor = kReferenceWidth / m_tyre.tyreWidth;
+
+    const float loadRatio = Clamp(
+        (Fz / kReferenceLoad) * widthFactor,
+        0.35f, 2.5f);
     const float loadSensitiveMu = Clamp(
         mu * (1.0f - 0.16f * (loadRatio - 1.0f)), mu * 0.72f, mu * 1.08f);
     const float camberEffect = Clamp(
@@ -125,7 +130,7 @@ float Tire::Update(float verticalLoad, float slipAngle, float speed_kmh,
     float theta = 0.0f;
     const float lateralMagnitude = EvaluateLateralCurve(
         std::fabs(slipAngle), maxFriction, effectiveStiffness, curve, theta);
-    const float freeLateral = slipAngle > 0.0f ? -lateralMagnitude : lateralMagnitude;
+    float freeLateral = slipAngle > 0.0f ? -lateralMagnitude : lateralMagnitude;
 
     const TyreLongitudinalCurveData &longCurve =
         GetTyreCompoundData(m_tyre.tyreCompound).longitudinalCurve;
@@ -152,8 +157,41 @@ float Tire::Update(float verticalLoad, float slipAngle, float speed_kmh,
                 std::exp(-t * t);
     }
 
-    const float freeLongitudinal =
+    float freeLongitudinal =
         std::copysign(longitudinalGrip * maxFriction, slipRatio);
+
+    // Tyre Scrub 1.0
+    constexpr float scrubStartAngle = 0.05f;
+    constexpr float scrubFullAngle = 0.25f;
+    constexpr float scrubStrength = 0.15f;
+    constexpr float scrubReferenceSpeed = 5.0f;
+
+    float scrubFactor = Clamp(
+        (std::fabs(slipAngle) - scrubStartAngle) /
+            (scrubFullAngle - scrubStartAngle),
+        0.0f, 1.0f);
+
+    scrubFactor *= scrubFactor;
+
+    const float scrubSpeedFactor =
+        1.0f - std::exp(
+                   -std::fabs(roadSideVel) / scrubReferenceSpeed);
+
+    const float scrubForce =
+        maxFriction *
+        scrubFactor *
+        scrubStrength *
+        scrubSpeedFactor;
+
+    const float travelSpeed =
+        std::hypot(roadForwardVel, roadSideVel);
+
+    if (travelSpeed > 0.001f)
+    {
+        freeLongitudinal -= scrubForce * roadForwardVel / travelSpeed;
+
+        freeLateral -= scrubForce * roadSideVel / travelSpeed;
+    }
 
     const float freeMagnitude = std::hypot(freeLateral, freeLongitudinal);
     const float utilization = freeMagnitude / (std::max)(maxFriction, 1.0f);
@@ -176,17 +214,55 @@ float Tire::Update(float verticalLoad, float slipAngle, float speed_kmh,
             blend = t;
         }
     }
-    const float targetLateral = freeLateral * coupledScale;
-    const float targetLongitudinal = freeLongitudinal * coupledScale;
+    //const float targetLateral = freeLateral * coupledScale;
+    //const float targetLongitudinal = freeLongitudinal * coupledScale;
+
+    const float targetLateral = Clamp(
+        freeLateral, -maxFriction, maxFriction);
+
+    const float remainingLongitudinalGrip = std::sqrt(
+        (std::max)(0.0f,
+                   maxFriction * maxFriction -
+                       targetLateral * targetLateral));
+
+    const float targetLongitudinal = Clamp(
+        freeLongitudinal,
+        -remainingLongitudinalGrip,
+        remainingLongitudinalGrip);
+
+    // Dynamic tyre relaxation.
+    constexpr float relaxationLoadSensitivity = 0.30f;
 
     const float rollingSpeed = std::fabs(localVx);
-    const float speedScale = (std::max)(rollingSpeed, kMinimumRollingSpeed) /
-                             kReferenceRollingSpeed;
+
+    const float speedScale =
+        (std::max)(rollingSpeed, kMinimumRollingSpeed) /
+        kReferenceRollingSpeed;
+
+    const float relaxationLoadRatio = Clamp(
+        Fz / kReferenceLoad, 0.35f, 2.5f);
+
+    // Relative relaxation length under vertical load.
+    const float loadedRelaxation =
+        1.0f + relaxationLoadSensitivity *
+                   (relaxationLoadRatio - 1.0f);
+
+    // Gradually return to the baseline near saturation.
+    const float relaxationBlend =
+        Clamp(utilization, 0.0f, 1.0f);
+
+    const float dynamicRelaxation =
+        loadedRelaxation +
+        (1.0f - loadedRelaxation) * relaxationBlend;
+
     const float lateralRate = Clamp(
-        m_tyre.lateralRelaxationRate * speedScale,
+        m_tyre.lateralRelaxationRate *
+            speedScale / dynamicRelaxation,
         kMinimumRelaxationRate, kMaximumRelaxationRate);
+
     const float longitudinalRate = Clamp(
-        m_tyre.longitudinalRelaxationRate * speedScale,
+        m_tyre.longitudinalRelaxationRate *
+            speedScale / dynamicRelaxation,
         kMinimumRelaxationRate, kMaximumRelaxationRate);
     const float dt = (std::max)(deltaTime, 0.0f);
 
@@ -209,6 +285,12 @@ float Tire::Update(float verticalLoad, float slipAngle, float speed_kmh,
         m_latForceBuffer = relaxedLateral;
     }
     m_longitudinalForce = Approach(m_longitudinalForce, targetLongitudinal, longitudinalRate, dt);
+    
+    
+    // Diagnostic: bypass tyre relaxation.
+    m_latForceBuffer = targetLateral;
+    m_longitudinalForce = targetLongitudinal;
+
 
     float lateralForce = m_latForceBuffer;
     float longitudinalForce = m_longitudinalForce;

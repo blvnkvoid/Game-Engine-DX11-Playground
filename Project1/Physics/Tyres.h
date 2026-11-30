@@ -9,7 +9,7 @@ class Tire
     float Update(float verticalLoad, float slipAngle, float speed_kmh,
                  float localVx, float localVy, float &outTheta, float &outFrictionCoeff,
                  float &outVx, float &outVy, float camberDeg, int wheelIndex,
-                 float slipRatio, float deltaTime);
+                 float slipRatio, float deltaTime, float roadForwardVel, float roadSideVel);
     void SetTyreDefinition(const TyreDefinition &definition);
     float GetLongitudinalForce() const;
     // Read-only Tyres 3.0 parameterized lateral curve; no state changes. Signed slip angle in radians.

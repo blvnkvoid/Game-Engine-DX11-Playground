@@ -15,6 +15,7 @@ VehicleDefinition Xsara::CreateDefinition()
     car.rollInertiaScale = 1.10f;
     car.yawDamping = 500.0f;
     car.bodyLength = 4.17f;
+    car.bodyHeight = 1.391f;
     car.Offset_X = 0.823f;
     car.Offset_Y = 0.14f;
     car.Offset_Z_Front = 1.252f;
@@ -29,9 +30,9 @@ VehicleDefinition Xsara::CreateDefinition()
     // ---------------------------------------------------------
     // 2. Aero
     // ---------------------------------------------------------
-    car.dragCoefficient = 0.38f;
-    car.frontDownforceCoeff = 0.030f;
-    car.rearDownforceCoeff = 0.045f;
+    car.dragCoefficient = 0.850f;
+    car.frontDownforceCoeff = 0.180f;
+    car.rearDownforceCoeff = 0.280f;
 
     // ---------------------------------------------------------
     // 3. Engine
@@ -135,9 +136,11 @@ VehicleDefinition Xsara::CreateDefinition()
     car.frontTyres.CamberGain = -12.0f;
     car.frontTyres.wheelRadius = 0.315f;
     car.frontTyres.frontWheelInertia = 1.25f;
-
+    car.frontTyres.tyreWidth = 0.215f;
+    
 
     ApplyTyreCompound(car.rearTyres, TyreCompound::R3_RacingMedium);
+    car.rearTyres.tyreWidth = 0.215f;
     car.rearTyres.staticCamber = -1.8f;
     car.rearTyres.camberGripStrength = 0.08f;
     car.rearTyres.CamberGain = -10.0f;

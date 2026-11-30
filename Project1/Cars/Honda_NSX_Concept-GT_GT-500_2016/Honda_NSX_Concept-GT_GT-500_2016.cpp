@@ -8,16 +8,22 @@ VehicleDefinition NSX_GT500::CreateDefinition()
     // 1. Mass / chassis
     // ---------------------------------------------------------
     car.mass = 1100.0f;
-    car.frontWeightDistribution = 0.42f;
+    car.frontWeightDistribution = 0.50f;
     car.yawInertiaScale = 1.0f;
     car.pitchInertiaScale = 1.0f;
     car.rollInertiaScale = 1.0f;
     car.yawDamping = 0.0f;
+    //car.rollStiffness = -40000.0f;
     car.bodyLength = 4.67f;
+    car.bodyHeight = 1.21f;
     car.Offset_X = 0.95f;
     car.Offset_Y = 0.15f;
-    car.Offset_Z_Front = 1.914f;
-    car.Offset_Z_Back = 1.386f;
+    //car.Offset_Z_Front = 1.914f;
+    //car.Offset_Z_Back = 1.386f;
+
+    car.Offset_Z_Front = 1.650f;
+    car.Offset_Z_Back = 1.650f;
+
     car.Offset_Z = car.Offset_Z_Front + car.Offset_Z_Back;
 
     car.wheelOffsets[0] = btVector3(-(car.Offset_X), -(car.Offset_Y), car.Offset_Z_Front);
@@ -29,9 +35,9 @@ VehicleDefinition NSX_GT500::CreateDefinition()
     // ---------------------------------------------------------
     // 2. Aero
     // ---------------------------------------------------------
-    car.dragCoefficient = 0.42f;
-    car.frontDownforceCoeff = 0.120f;
-    car.rearDownforceCoeff = 0.180f;
+    car.dragCoefficient = 1.050f;
+    car.frontDownforceCoeff = 1.250f;
+    car.rearDownforceCoeff = 1.750f;
 
     // ---------------------------------------------------------
     // 3. Engine
@@ -102,7 +108,7 @@ VehicleDefinition NSX_GT500::CreateDefinition()
     car.suspensionRestLength = 0.6f;
 
     car.frontARBStiffness = 12000.0f;
-    car.rearARBStiffness = 10500.0f;
+    car.rearARBStiffness = 5500.0f;
 
     car.suspension.frontSpringRate = 52000.0f;
     car.suspension.rearSpringRate = 58000.0f;
@@ -136,7 +142,8 @@ VehicleDefinition NSX_GT500::CreateDefinition()
     car.frontTyres.CamberGain = -18.0f;
     car.frontTyres.wheelRadius = 0.34f;
     car.frontTyres.frontWheelInertia = 1.45f;
-
+    car.frontTyres.tyreWidth = 0.300f;
+    car.rearTyres.tyreWidth = 0.320f;
     car.rearTyres.staticCamber = -3.0f;
     car.rearTyres.camberGripStrength = 0.10f;
     car.rearTyres.CamberGain = -20.0f;

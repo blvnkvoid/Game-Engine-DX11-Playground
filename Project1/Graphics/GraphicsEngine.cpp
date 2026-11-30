@@ -18,6 +18,7 @@
 #pragma comment(lib, "d3d11.lib")
 #pragma comment(lib, "d3dcompiler.lib")
 #include <cfloat>
+
 #include "../UI/Settings.h"
 #define SAFE_RELEASE(p)     \
     do                      \
@@ -428,9 +429,260 @@ D3D11_INPUT_ELEMENT_DESC shadowLayoutDesc[] =
     ImGui_ImplWin32_Init(hWnd); // Pass your window handle
     ImGui_ImplDX11_Init(device.Get(), context.Get());
 
+    
+{
+        Microsoft::WRL::ComPtr<ID3DBlob> vsBlob;
+        Microsoft::WRL::ComPtr<ID3DBlob> psBlob;
+
+        HRESULT hr = D3DCompileFromFile(
+            L"Shaders\\DebugLines.hlsl",
+            nullptr,
+            D3D_COMPILE_STANDARD_FILE_INCLUDE,
+            "VSMain",
+            "vs_5_0",
+            0, 0,
+            vsBlob.GetAddressOf(),
+            nullptr);
+
+        if (FAILED(hr))
+            return false;
+
+        hr = D3DCompileFromFile(
+            L"Shaders\\DebugLines.hlsl",
+            nullptr,
+            D3D_COMPILE_STANDARD_FILE_INCLUDE,
+            "PSMain",
+            "ps_5_0",
+            0, 0,
+            psBlob.GetAddressOf(),
+            nullptr);
+
+        if (FAILED(hr))
+            return false;
+
+        hr = device->CreateVertexShader(
+            vsBlob->GetBufferPointer(),
+            vsBlob->GetBufferSize(),
+            nullptr,
+            m_debugLineVS.GetAddressOf());
+
+        if (FAILED(hr))
+            return false;
+
+        hr = device->CreatePixelShader(
+            psBlob->GetBufferPointer(),
+            psBlob->GetBufferSize(),
+            nullptr,
+            m_debugLinePS.GetAddressOf());
+
+        if (FAILED(hr))
+            return false;
+
+        D3D11_INPUT_ELEMENT_DESC layout[] =
+            {
+                {"POSITION", 0,
+                 DXGI_FORMAT_R32G32B32_FLOAT,
+                 0, 0,
+                 D3D11_INPUT_PER_VERTEX_DATA, 0},
+                {"COLOR", 0,
+                 DXGI_FORMAT_R32G32B32A32_FLOAT,
+                 0, 12,
+                 D3D11_INPUT_PER_VERTEX_DATA, 0}};
+
+        hr = device->CreateInputLayout(
+            layout,
+            ARRAYSIZE(layout),
+            vsBlob->GetBufferPointer(),
+            vsBlob->GetBufferSize(),
+            m_debugLineLayout.GetAddressOf());
+
+        if (FAILED(hr))
+            return false;
+
+        D3D11_BUFFER_DESC cbDesc = {};
+        cbDesc.ByteWidth = sizeof(DebugCameraData);
+        cbDesc.Usage = D3D11_USAGE_DYNAMIC;
+        cbDesc.BindFlags = D3D11_BIND_CONSTANT_BUFFER;
+        cbDesc.CPUAccessFlags = D3D11_CPU_ACCESS_WRITE;
+
+        hr = device->CreateBuffer(
+            &cbDesc,
+            nullptr,
+            m_debugCameraCB.GetAddressOf());
+
+        if (FAILED(hr))
+            return false;
+    }
+
+
     return true;
 
 }
+
+
+
+void GraphicsEngine::RenderDebugLines(const std::vector<DebugLine> &lines)
+{
+    if (lines.empty())
+        return;
+
+    std::vector<DebugLineVertex> vertices;
+    vertices.reserve(lines.size() * 2);
+
+    for (const auto &line : lines)
+    {
+        const DirectX::XMFLOAT4 color =
+            {
+                0.0f, 1.0f, 0.0f, 1.0f};
+
+        vertices.push_back({{line.from.x(),
+                             line.from.y(),
+                             line.from.z()},
+                            color});
+
+        vertices.push_back({{line.to.x(),
+                             line.to.y(),
+                             line.to.z()},
+                            color});
+    }
+
+    const UINT vertexCount =
+        static_cast<UINT>(vertices.size());
+
+    // Grow the dynamic vertex buffer when needed.
+    if (vertexCount > m_debugLineCapacity)
+    {
+        m_debugLineVB.Reset();
+
+        D3D11_BUFFER_DESC desc = {};
+        desc.ByteWidth =
+            vertexCount * sizeof(DebugLineVertex);
+        desc.Usage = D3D11_USAGE_DYNAMIC;
+        desc.BindFlags = D3D11_BIND_VERTEX_BUFFER;
+        desc.CPUAccessFlags = D3D11_CPU_ACCESS_WRITE;
+
+        HRESULT hr = device->CreateBuffer(
+            &desc,
+            nullptr,
+            m_debugLineVB.GetAddressOf());
+
+        if (FAILED(hr))
+            return;
+
+        m_debugLineCapacity = vertexCount;
+    }
+
+    D3D11_MAPPED_SUBRESOURCE mapped = {};
+
+    if (FAILED(context->Map(
+            m_debugLineVB.Get(),
+            0,
+            D3D11_MAP_WRITE_DISCARD,
+            0,
+            &mapped)))
+        return;
+
+    memcpy(
+        mapped.pData,
+        vertices.data(),
+        vertices.size() * sizeof(DebugLineVertex));
+
+    context->Unmap(m_debugLineVB.Get(), 0);
+
+    // Camera matrices were already transposed in BeginFrame().
+    DebugCameraData cameraData = {};
+    cameraData.view = m_sceneData.view;
+    cameraData.projection = m_sceneData.projection;
+
+    if (FAILED(context->Map(
+            m_debugCameraCB.Get(),
+            0,
+            D3D11_MAP_WRITE_DISCARD,
+            0,
+            &mapped)))
+        return;
+
+    memcpy(
+        mapped.pData,
+        &cameraData,
+        sizeof(cameraData));
+
+    context->Unmap(m_debugCameraCB.Get(), 0);
+
+    // Preserve the pipeline state we modify.
+    Microsoft::WRL::ComPtr<ID3D11InputLayout> oldLayout;
+    Microsoft::WRL::ComPtr<ID3D11VertexShader> oldVS;
+    Microsoft::WRL::ComPtr<ID3D11PixelShader> oldPS;
+    Microsoft::WRL::ComPtr<ID3D11RasterizerState> oldRS;
+    Microsoft::WRL::ComPtr<ID3D11DepthStencilState> oldDepth;
+    Microsoft::WRL::ComPtr<ID3D11Buffer> oldVB;
+    Microsoft::WRL::ComPtr<ID3D11Buffer> oldVSConstantBuffer;
+
+    UINT oldStride = 0;
+    UINT oldOffset = 0;
+    UINT oldStencilRef = 0;
+    D3D11_PRIMITIVE_TOPOLOGY oldTopology;
+
+    context->IAGetInputLayout(oldLayout.GetAddressOf());
+    context->IAGetVertexBuffers(
+        0, 1,
+        oldVB.GetAddressOf(),
+        &oldStride,
+        &oldOffset);
+
+    context->IAGetPrimitiveTopology(&oldTopology);
+    context->VSGetShader(oldVS.GetAddressOf(), nullptr, nullptr);
+    context->PSGetShader(oldPS.GetAddressOf(), nullptr, nullptr);
+    context->RSGetState(oldRS.GetAddressOf());
+    context->OMGetDepthStencilState(
+        oldDepth.GetAddressOf(),
+        &oldStencilRef);
+
+    context->VSGetConstantBuffers(
+        0, 1,
+        oldVSConstantBuffer.GetAddressOf());
+
+    UINT stride = sizeof(DebugLineVertex);
+    UINT offset = 0;
+    ID3D11Buffer *vb = m_debugLineVB.Get();
+    ID3D11Buffer *cb = m_debugCameraCB.Get();
+
+    context->IASetInputLayout(m_debugLineLayout.Get());
+    context->IASetVertexBuffers(0, 1, &vb, &stride, &offset);
+    context->IASetPrimitiveTopology(
+        D3D11_PRIMITIVE_TOPOLOGY_LINELIST);
+
+    context->VSSetShader(m_debugLineVS.Get(), nullptr, 0);
+    context->PSSetShader(m_debugLinePS.Get(), nullptr, 0);
+    context->VSSetConstantBuffers(0, 1, &cb);
+
+    context->RSSetState(rasterState.Get());
+
+    context->OMSetDepthStencilState(m_debugDepthDisabled, 0);
+
+    context->Draw(vertexCount, 0);
+
+    // Restore the previous pipeline.
+    ID3D11Buffer *previousVB = oldVB.Get();
+    ID3D11Buffer *previousCB = oldVSConstantBuffer.Get();
+
+    context->IASetInputLayout(oldLayout.Get());
+    context->IASetVertexBuffers(
+        0, 1,
+        &previousVB,
+        &oldStride,
+        &oldOffset);
+
+    context->IASetPrimitiveTopology(oldTopology);
+    context->VSSetShader(oldVS.Get(), nullptr, 0);
+    context->PSSetShader(oldPS.Get(), nullptr, 0);
+    context->VSSetConstantBuffers(0, 1, &previousCB);
+    context->RSSetState(oldRS.Get());
+
+    context->OMSetDepthStencilState(
+        oldDepth.Get(), oldStencilRef);
+}
+
 
 void GraphicsEngine::SetBrakeAmount(float amount)
 {

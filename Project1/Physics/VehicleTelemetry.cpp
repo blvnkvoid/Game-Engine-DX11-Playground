@@ -183,6 +183,7 @@ void VehicleTelemetry::Draw(bool *p_open, Camera *cam, CarLoader *playerModel, M
                         ImGui::Text("Rear Mass (kg): %.0f", shownTelemetry.rearMass);
                         ImGui::Text("Front Load (N): %.0f", shownTelemetry.frontLoad);
                         ImGui::Text("Rear Load (N): %.0f", shownTelemetry.rearLoad);
+                        ImGui::Text("ContactType: %.0f", g_DebugTelemetry.chassisContactType);
                         if (ImGui::BeginTable("VehicleDynamicsTable", 2, ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg | ImGuiTableFlags_ScrollX))
                         {
                             ImGui::TableSetupColumn("Wheel", ImGuiTableColumnFlags_WidthFixed, 50.0f);

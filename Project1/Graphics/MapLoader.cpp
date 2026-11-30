@@ -264,11 +264,10 @@ bool MapLoader::UploadChunk(MapGeometryChunk &chunk)
     return true;
 }
 
-void MapLoader::UpdateChunkResidency(
-    const DirectX::XMFLOAT3 &cameraPosition)
+void MapLoader::UpdateChunkResidency(const DirectX::XMFLOAT3 &cameraPosition, TrackRenderSettings &trackRenderSettings)
 {
-    constexpr float LOAD_RADIUS = 700.0f;
-    constexpr float UNLOAD_RADIUS = 700.0f;
+    float LOAD_RADIUS = trackRenderSettings.loadRadius;
+    float UNLOAD_RADIUS = trackRenderSettings.unloadRadius;
 
     // Conservative synchronous upload budget.
     // Later we can replace this with background preparation.
@@ -1552,14 +1551,15 @@ void MapLoader::Draw(
     const SharedSceneData &engineSceneData,
     const DirectX::BoundingFrustum &frustum,
     ID3D11DepthStencilState *depthWriteOn,
-    const DirectX::XMFLOAT3 &cameraPosition)
+    const DirectX::XMFLOAT3 &cameraPosition,
+    TrackRenderSettings &trackRenderSettings)
 {
     static MapDrawProfiler profile;
     if (m_geometryChunks.empty() || m_renderBatches.empty())
         return;
 
     const auto t0 = MapProfileClock::now();
-    UpdateChunkResidency(cameraPosition);
+    UpdateChunkResidency(cameraPosition, trackRenderSettings);
     const auto t1 = MapProfileClock::now();
 
     SharedSceneData drawData = engineSceneData;

@@ -13,7 +13,7 @@ VehicleDefinition R10::CreateDefinition()
     car.pitchInertiaScale = 1.0f;
     car.rollInertiaScale = 1.0f;
     car.yawDamping = 6000.0f;
-
+    car.bodyHeight = 1.03f;
     car.bodyLength = 4.65f;
     car.Offset_X = 0.96f;
     car.Offset_Y = 0.14f;
@@ -30,9 +30,9 @@ VehicleDefinition R10::CreateDefinition()
     // ---------------------------------------------------------
     // 2. Aero
     // ---------------------------------------------------------
-    car.dragCoefficient = 0.32f;
-    car.frontDownforceCoeff = 0.170f;
-    car.rearDownforceCoeff = 0.270f;
+    car.dragCoefficient = 0.880f;
+    car.frontDownforceCoeff = 1.400f;
+    car.rearDownforceCoeff = 2.100f;
 
     // ---------------------------------------------------------
     // 3. Engine
@@ -136,8 +136,9 @@ VehicleDefinition R10::CreateDefinition()
     car.frontTyres.CamberGain = -18.0f;
     car.frontTyres.wheelRadius = 0.34f;
     car.frontTyres.frontWheelInertia = 1.35f;
+    car.frontTyres.tyreWidth = 0.330f;
 
-
+    car.rearTyres.tyreWidth = 0.360f;
     car.rearTyres.staticCamber = -3.1f;
     car.rearTyres.camberGripStrength = 0.10f;
     car.rearTyres.CamberGain = -20.0f;

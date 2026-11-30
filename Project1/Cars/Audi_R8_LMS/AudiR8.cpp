@@ -15,6 +15,7 @@ VehicleDefinition R8::CreateDefinition()
     car.rollInertiaScale = 1.00f;
     car.yawDamping = 500.0f;
     car.bodyLength = 4.49f;
+    car.bodyHeight = 1.24f;
     car.Offset_X = 0.95f;
     car.Offset_Y = 0.15f;
     car.Offset_Z_Front = 1.378f;
@@ -29,9 +30,9 @@ VehicleDefinition R8::CreateDefinition()
     // ---------------------------------------------------------
     // 2. Aero
     // ---------------------------------------------------------
-    car.dragCoefficient = 0.34f;
-    car.frontDownforceCoeff = 0.0f;
-    car.rearDownforceCoeff = 0.0f;
+    car.dragCoefficient = 0.76f;
+    car.frontDownforceCoeff = 0.040f;
+    car.rearDownforceCoeff = 0.140f;
 
     // ---------------------------------------------------------
     // 3. Engine
@@ -138,10 +139,13 @@ VehicleDefinition R8::CreateDefinition()
     car.frontTyres.CamberGain = -12.0f;
     car.frontTyres.wheelRadius = 0.34f;
     car.frontTyres.frontWheelInertia = 1.85f;
+    car.frontTyres.tyreWidth = 0.245f;
+    
 
 
     ApplyTyreCompound(car.rearTyres, TyreCompound::N1_Economic);
 
+    car.rearTyres.tyreWidth = 0.295f;
     car.rearTyres.staticCamber = -1.0f;
     car.rearTyres.camberGripStrength = 0.08f;
     car.rearTyres.CamberGain = -12.0f;

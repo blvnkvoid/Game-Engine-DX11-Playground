@@ -224,6 +224,7 @@ enum class WeightReductionSelection
         SanAndreas,
         Bayview,
         Bathurst,
+        Eiger,
         CostaDiAmalfi
     };
 

@@ -15,6 +15,7 @@ VehicleDefinition Mx5::CreateDefinition()
     car.rollInertiaScale = 1.10f;
     car.yawDamping = 2000.0f;
     car.bodyLength = 3.911f;
+    car.bodyHeight = 1.235f;
 
     // Track and wheelbase are approximate; check wheel alignment in-game.
     car.Offset_X = 0.72f;
@@ -31,9 +32,9 @@ VehicleDefinition Mx5::CreateDefinition()
     // ---------------------------------------------------------
     // 2. Aero - approximate coefficients for the current model
     // ---------------------------------------------------------
-    car.dragCoefficient = 0.38f;
-    car.frontDownforceCoeff = 0.005f;
-    car.rearDownforceCoeff = 0.008f;
+    car.dragCoefficient = 0.750f;
+    car.frontDownforceCoeff = 0.040f;
+    car.rearDownforceCoeff = 0.080f;
 
     // ---------------------------------------------------------
     // 3. Engine - 2.0L naturally aspirated, Cup-inspired
@@ -108,11 +109,11 @@ VehicleDefinition Mx5::CreateDefinition()
     // ---------------------------------------------------------
     // 8. Suspension - retain stable baseline pending track tests
     // ---------------------------------------------------------
-    car.suspensionRestLength = 0.50f;
+    car.suspensionRestLength = 0.70f;
     car.frontARBStiffness = 4200.0f;
     car.rearARBStiffness = 3200.0f;
-    car.suspension.frontSpringRate = 24000.0f;
-    car.suspension.rearSpringRate = 22000.0f;
+    car.suspension.frontSpringRate = 68600.0f;
+    car.suspension.rearSpringRate = 78400.0f;
 
     car.suspension.frontSlowBump = 1100.0f;
     car.suspension.frontFastBump = 700.0f;
@@ -130,7 +131,7 @@ VehicleDefinition Mx5::CreateDefinition()
 
     car.suspension.bumpStopRate = 45000.0f;
     car.suspension.bumpStopStart = 0.80f;
-    car.suspension.dampingScale = 0.55f;
+    car.suspension.dampingScale = 1.00f;
 
     // ---------------------------------------------------------
     // 9. Tyres - preserve known-working model behavior
@@ -143,8 +144,9 @@ VehicleDefinition Mx5::CreateDefinition()
     car.frontTyres.CamberGain = -8.0f;
     car.frontTyres.wheelRadius = 0.302f;
     car.frontTyres.frontWheelInertia = 1.10f;
+    car.frontTyres.tyreWidth = 0.215f;
 
-
+    car.rearTyres.tyreWidth = 0.215f;
     car.rearTyres.staticCamber = -1.4f;
     car.rearTyres.camberGripStrength = 0.06f;
     car.rearTyres.CamberGain = -10.0f;

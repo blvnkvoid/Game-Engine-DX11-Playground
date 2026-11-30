@@ -261,6 +261,12 @@
     <ClCompile Include="Physics\Tyres.cpp">
       <Filter>Source Files\Physics</Filter>
     </ClCompile>
+    <ClCompile Include="Physics\VehicleSetupEditor.cpp">
+      <Filter>Source Files\Physics</Filter>
+    </ClCompile>
+    <ClCompile Include="Physics\PlanarCollision.cpp">
+      <Filter>Source Files\Physics</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="SharedTypes.h">
@@ -498,6 +504,15 @@
       <Filter>Source Files\Sky</Filter>
     </ClInclude>
     <ClInclude Include="Physics\TyreCurveGraph.h">
+      <Filter>Source Files\Physics</Filter>
+    </ClInclude>
+    <ClInclude Include="Physics\BulletDebugDrawer.h">
+      <Filter>Source Files\Physics</Filter>
+    </ClInclude>
+    <ClInclude Include="Physics\VehicleSetupEditor.h">
+      <Filter>Source Files\Physics</Filter>
+    </ClInclude>
+    <ClInclude Include="Physics\PlanarCollision.h">
       <Filter>Source Files\Physics</Filter>
     </ClInclude>
   </ItemGroup>

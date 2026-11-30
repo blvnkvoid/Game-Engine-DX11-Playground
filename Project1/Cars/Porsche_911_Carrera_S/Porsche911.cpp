@@ -14,6 +14,7 @@ VehicleDefinition Porsche911::CreateDefinition()
     car.rollInertiaScale = 1.00f;
     car.yawDamping = 0.0f;
     car.bodyLength = 4.427f;
+    car.bodyHeight = 1.295f;
     car.Offset_X = 0.95f;
     car.Offset_Y = 0.15f;
     car.Offset_Z_Front = 1.407f;
@@ -28,9 +29,9 @@ VehicleDefinition Porsche911::CreateDefinition()
     // ---------------------------------------------------------
     // 2. Aero
     // ---------------------------------------------------------
-    car.dragCoefficient = 0.32f;
-    car.frontDownforceCoeff = 0.055f;
-    car.rearDownforceCoeff = 0.085f;
+    car.dragCoefficient = 0.600f;
+    car.frontDownforceCoeff = 0.010f;
+    car.rearDownforceCoeff = 0.080f;
 
     // ---------------------------------------------------------
     // 3. Engine
@@ -137,7 +138,9 @@ VehicleDefinition Porsche911::CreateDefinition()
     car.frontTyres.CamberGain = -12.0f;
     car.frontTyres.wheelRadius = 0.34f;
     car.frontTyres.frontWheelInertia = 1.76f;
+    car.frontTyres.tyreWidth = 0.245f;
 
+    car.rearTyres.tyreWidth = 0.295f;
     car.rearTyres.staticCamber = -2.2f;
     car.rearTyres.camberGripStrength = 0.08f;
     car.rearTyres.CamberGain = -16.0f;

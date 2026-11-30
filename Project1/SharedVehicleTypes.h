@@ -11,6 +11,7 @@ struct WheelRayHit {
     float hitDist;
     btVector3 hitPointWorld;
     btVector3 wheelVelocity;
+    btVector3 groundNormal = btVector3(0, 1, 0);
 };
 
 struct WheelForceResult {
@@ -97,6 +98,7 @@ struct TelemetryData {
     float avgSlipAngle;
     float avgSlipRatio;
     float yawRate;
+    float chassisContactType; 
     float raycastHitType[4];
     float tyreForceHeightError[4];
     float wheelAngularVelocity[4];
@@ -115,7 +117,7 @@ struct TelemetryData {
     float reactionTorqueForceMismatch[4];
     float frontYawTorque = 0.0f;
     float rearYawTorque = 0.0f;
-    //float totalTyreYawTorque = 0.0f;
+    float totalTyreYawTorque = 0.0f;
     float yawDampingTorque = 0.0f;
     float localYawRate = 0.0f;
     //float lateralYawTorque = 0.0f;
@@ -130,7 +132,7 @@ struct TelemetryData {
     float yawAfterCombined = 0.0f;
     float lateralTargetForce[4] = {};
     float lateralRelaxedForce[4] = {};
-
+    float wheelYawTorque[4] = {};
     float frontMass = 0.0f;
     float rearMass = 0.0f;
 
@@ -139,7 +141,6 @@ struct TelemetryData {
 
     float lateralYawTorque[4] = {};
     float longitudinalYawTorque[4] = {};
-    float totalTyreYawTorque[4] = {};
 
     float tyreSlipAngle[4] = {};        // radians, signed
     float tyrePeakSlipAngle[4] = {};    // radians, effective peak
@@ -168,6 +169,11 @@ struct WheelInfo {
     btVector3 localVelocity = btVector3(0, 0, 0);
     float steeringAngle = 0.0f;
     bool isGrounded = false;
+    btVector3 groundNormal = btVector3(0, 1, 0);
+    btVector3 wheelForwardDir = btVector3(0, 0, 1);
+    btVector3 wheelRightDir = btVector3(1, 0, 0);
+    btVector3 contactPointWorld = btVector3(0, 0, 0);
+    float roadForwardSpeed = 0.0f;
 
     // Suspension
     float compression = 0.0f;
@@ -259,6 +265,7 @@ struct TyreDefinition
     float CamberGain = 0.0f;
     float wheelRadius = 0.0f;
     float frontWheelInertia = 0.0f;
+    float tyreWidth = 0.0f;
     float rearWheelInertia = 0.0f;
 
     TyreCompound tyreCompound = TyreCompound::S2_SportsMedium;
@@ -386,6 +393,7 @@ struct VehicleDefinition
     float Offset_Z = 0.0f;
 
     float bodyLength = 0.0f;
+    float bodyHeight = 0.0f;
 
     float tyreLateralForceRateLimit = 0.0f;
 

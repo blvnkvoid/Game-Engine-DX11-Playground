@@ -13,6 +13,7 @@ VehicleDefinition SUPRA_JGTC2000::CreateDefinition()
     car.rollInertiaScale = 1.10f;
     car.yawDamping = 500.0f;
     car.bodyLength = 4.52f;
+    car.bodyHeight = 1.20f;
     car.Offset_X = 0.80f;
     car.Offset_Y = 0.15f;
     car.Offset_Z_Front = 1.250f;
@@ -28,9 +29,9 @@ VehicleDefinition SUPRA_JGTC2000::CreateDefinition()
     // ---------------------------------------------------------
     // 2. Aero
     // ---------------------------------------------------------
-    car.dragCoefficient = 0.42f;
-    car.frontDownforceCoeff = 0.120f;
-    car.rearDownforceCoeff = 0.180f;
+    car.dragCoefficient = 0.950f;
+    car.frontDownforceCoeff = 0.650f;
+    car.rearDownforceCoeff = 0.950f;
 
     // ---------------------------------------------------------
     // 3. Engine
@@ -98,31 +99,33 @@ VehicleDefinition SUPRA_JGTC2000::CreateDefinition()
     // ---------------------------------------------------------
     // 8. Suspension
     // ---------------------------------------------------------
-    car.suspensionRestLength = 0.6f;
+
+    car.suspensionRestLength = 0.60f;
 
     car.frontARBStiffness = 12000.0f;
     car.rearARBStiffness = 10500.0f;
 
-    car.suspension.frontSpringRate = 52000.0f;
-    car.suspension.rearSpringRate = 58000.0f;
+    car.suspension.frontSpringRate = 46000.0f;
+    car.suspension.rearSpringRate = 51000.0f;
 
     car.suspension.frontSlowBump = 2200.0f;
-    car.suspension.frontFastBump = 1400.0f;
+    car.suspension.frontFastBump = 1800.0f;
     car.suspension.frontFastBumpThreshold = 1.0f;
-    car.suspension.frontRebound = 4200.0f;
-    car.suspension.frontFastRebound = 2600.0f;
+    car.suspension.frontRebound = 4800.0f;
+    car.suspension.frontFastRebound = 3800.0f;
     car.suspension.frontFastReboundThreshold = 1.0f;
 
     car.suspension.rearSlowBump = 2600.0f;
-    car.suspension.rearFastBump = 1700.0f;
+    car.suspension.rearFastBump = 2100.0f;
     car.suspension.rearFastBumpThreshold = 1.0f;
-    car.suspension.rearRebound = 5000.0f;
-    car.suspension.rearFastRebound = 3100.0f;
+    car.suspension.rearRebound = 5600.0f;
+    car.suspension.rearFastRebound = 4400.0f;
     car.suspension.rearFastReboundThreshold = 1.0f;
 
-    car.suspension.bumpStopRate = 80000.0f;
+    car.suspension.bumpStopRate = 65000.0f;
     car.suspension.bumpStopStart = 0.85f;
-    car.suspension.dampingScale = 0.65f;
+    car.suspension.dampingScale = 1.00f;
+
 
     // ---------------------------------------------------------
     // 9. Tyres
@@ -135,10 +138,11 @@ VehicleDefinition SUPRA_JGTC2000::CreateDefinition()
     car.frontTyres.CamberGain = -18.0f;
     car.frontTyres.wheelRadius = 0.34f;
     car.frontTyres.frontWheelInertia = 1.45f;
-
+    car.frontTyres.tyreWidth = 0.285f;
+    
     ApplyTyreCompound(car.rearTyres, TyreCompound::R3_RacingMedium);
 
-
+    car.rearTyres.tyreWidth = 0.335f;
     car.rearTyres.staticCamber = -3.0f;
     car.rearTyres.camberGripStrength = 0.10f;
     car.rearTyres.CamberGain = -20.0f;

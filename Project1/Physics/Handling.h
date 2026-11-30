@@ -36,8 +36,10 @@ class Handling
   private:
     float m_yawStabilityStrength = 1000.0f; // Nm/rad
     float smoothedSteering = 0.0f;
+    float m_steeringVelocity = 0.0f;
     float m_currentFrontLockTorque = 0.0f;
     float m_currentRearLockTorque = 0.0f;
+    float m_wheelSteeringAngles[4] = {};
     bool rWasPressed = false;
     btVector3 m_lastVelocity = btVector3(0, 0, 0);
     float wheelDriveTorque[4];

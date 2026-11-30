@@ -43,6 +43,7 @@ public:
         XMStoreFloat4x4(&mat, viewMatrix);
         return DirectX::XMVectorSet(mat._13, mat._23, mat._33, 0.0f);
     }
+    void SetGroundLevel(float height);
 
     float m_farPlane;
 

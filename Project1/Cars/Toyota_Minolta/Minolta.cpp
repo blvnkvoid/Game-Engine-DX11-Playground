@@ -14,6 +14,7 @@ car.pitchInertiaScale = 1.0f;
 car.rollInertiaScale = 1.0f;
 car.yawDamping = 100.0f;
 car.bodyLength = 4.80f;
+car.bodyHeight = 1.015f;
 car.Offset_X = 0.775f;
 car.Offset_Y = 0.12f;
 car.Offset_Z_Front = 1.351f;
@@ -28,9 +29,9 @@ car.wheelOffsets[3] = btVector3(car.Offset_X, -(car.Offset_Y), -(car.Offset_Z_Ba
 // ---------------------------------------------------------
 // 2. Aero
 // ---------------------------------------------------------
-car.dragCoefficient = 0.32f;
-car.frontDownforceCoeff = 0.150f;
-car.rearDownforceCoeff = 0.225f;
+car.dragCoefficient = 0.932f;
+car.frontDownforceCoeff = 1.693f;
+car.rearDownforceCoeff = 2.540f;
 
 // ---------------------------------------------------------
 // 3. Engine
@@ -137,8 +138,10 @@ car.frontTyres.camberGripStrength = 0.06f;
 car.frontTyres.CamberGain = -14.0f;
 car.frontTyres.wheelRadius = 0.335f;
 car.frontTyres.frontWheelInertia = 1.85f;
+car.frontTyres.tyreWidth = 0.320f;
 
 ApplyTyreCompound(car.rearTyres, TyreCompound::R1_RacingSuperHard);
+car.rearTyres.tyreWidth = 0.350f;
 car.rearTyres.staticCamber = -2.2f;
 car.rearTyres.camberGripStrength = 0.06f;
 car.rearTyres.CamberGain = -10.0f;

@@ -33,6 +33,10 @@
         );
     }
 
+    void Camera::SetGroundLevel(float height)
+    {
+        groundLevel = height;
+    }
 
     void Camera::DebugFrustum() const
     {

@@ -30,6 +30,11 @@ void TrackMenu::Draw(const UIContext& ui)
         if (ImGui::Selectable("Circuit de Spa-Francorchamps", m_selectedTrack == TrackSelection::Spa))
         {
             m_selectedTrack = TrackSelection::Spa;
+        }    
+        
+        if (ImGui::Selectable("Eiger Nordwand", m_selectedTrack == TrackSelection::Eiger))
+        {
+            m_selectedTrack = TrackSelection::Eiger;
         }
 
         if (ImGui::Selectable("Grand Valley Speedway", m_selectedTrack == TrackSelection::GrandValley))

@@ -15,7 +15,13 @@ struct TrackRenderSettings
     float shadowCameraNearClip = 50.0f;
     float shadowCameraFarClip = 2000.0f;
 
+
+    float loadRadius = 700.0f;
+    float unloadRadius = 700.0f;
+
 };
+
+
 
 
     struct TrackEntry

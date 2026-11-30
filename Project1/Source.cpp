@@ -400,13 +400,13 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
                     // Player upgrades / setup
                     // ---------------------------------------------------------
 
-                    if (menu.m_GameMode == GameMode::GranTurismo)
-                    {
+                    //if (menu.m_GameMode == GameMode::GranTurismo)
+                    //{
                         ApplyEngineUpgrade(car, GetEngineUpgrade(upgrades.m_EngineUpgradeSelection));
                         ApplyWeightReductionUpgrade(car, GetWeightReductionUpgrade(upgrades.m_WeightReductionSelection));
                         ApplyTyresUpgrade(car, upgrades.m_TyreCompoundSelection);
                         ApplySetup(car, carsetup.m_CarSetupState);
-                    }
+                    //}
 
                     // ---------------------------------------------------------
                     // Apply player vehicle configuration
@@ -471,6 +471,17 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
                         playerModel->SetModelPosition(trans.getOrigin().x(), trans.getOrigin().y(), trans.getOrigin().z());
                         playerModel->SetModelRotation(physicsWorld);
                     }
+
+                    float groundHeight = 0.0f;
+
+                    if (physics->GetGroundHeight(
+                            camera->position.x,
+                            camera->position.z,
+                            groundHeight))
+                    {
+                        camera->SetGroundLevel(groundHeight + 1.7f);
+                    }
+
                     camera->Update(deltaTime, *activeTrackEntry);
                 }
 
@@ -529,7 +540,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
                         sceneData.world = XMMatrixTranspose(XMMatrixIdentity());
 
                         m_mapTrack->UpdateVisibleLights(engine->GetContext(), engine->GetLampStructuredBuffer(), engine->GetLampConstantBuffer(), camera->GetFrustum(), camera);
-                        m_mapTrack->Draw(engine->GetContext(), cb, engine->GetLampConstantBuffer(), engine->GetLampResourceView(), sceneData, camera->GetFrustum(), engine->GetDepthStencilState(), camera->GetPosition());
+                        m_mapTrack->Draw(engine->GetContext(), cb, engine->GetLampConstantBuffer(), engine->GetLampResourceView(), sceneData, camera->GetFrustum(), engine->GetDepthStencilState(), camera->GetPosition(), activeTrackEntry->renderSettings);
                     }
                 }
 
@@ -539,6 +550,22 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
                    engine->GetClouds().Render(engine->GetContext(), skyEngine, *engine, camera);
                 }
             }
+
+            static bool showBulletDebug = false;
+            static bool hWasPressed = false;
+
+            const bool hDown = (GetAsyncKeyState('B') & 0x8000) != 0;
+
+            if (hDown && !hWasPressed)
+                showBulletDebug = !showBulletDebug;
+
+            hWasPressed = hDown;
+
+            if (showBulletDebug)
+            {
+               engine->RenderDebugLines(physics->GetDebugLines());
+            }
+
             {
                 //ZoneScopedN("UI");
 

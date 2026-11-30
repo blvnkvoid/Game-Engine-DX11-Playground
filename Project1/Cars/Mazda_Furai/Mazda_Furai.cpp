@@ -12,13 +12,15 @@ VehicleDefinition Furai::CreateDefinition()
     car.yawInertiaScale = 1.10f;
     car.pitchInertiaScale = 1.10f;
     car.rollInertiaScale = 1.10f;
-    car.yawDamping = 500.0f;
+    car.yawDamping = 0.0f;
     car.bodyLength = 4.56f;
+    car.bodyHeight = 0.98f;
     car.Offset_X = 0.88f;
     car.Offset_Y = 0.14f;
     car.Offset_Z_Front = 1.662f;
     car.Offset_Z_Back = 1.338f;
-    car.Offset_Z = car.Offset_Z_Front + car.Offset_Z_Back;
+
+
 
     car.wheelOffsets[0] = btVector3(-(car.Offset_X), -(car.Offset_Y), car.Offset_Z_Front);
     car.wheelOffsets[1] = btVector3(car.Offset_X, -(car.Offset_Y), car.Offset_Z_Front);
@@ -28,9 +30,9 @@ VehicleDefinition Furai::CreateDefinition()
     // ---------------------------------------------------------
     // 2. Aero
     // ---------------------------------------------------------
-    car.dragCoefficient = 0.40f;
-    car.frontDownforceCoeff = 0.145f;
-    car.rearDownforceCoeff = 0.230f;
+    car.dragCoefficient = 0.950f;
+    car.frontDownforceCoeff = 1.450f;
+    car.rearDownforceCoeff = 2.150f;
 
     // ---------------------------------------------------------
     // 3. Engine
@@ -136,7 +138,9 @@ VehicleDefinition Furai::CreateDefinition()
     car.frontTyres.CamberGain = -17.0f;
     car.frontTyres.wheelRadius = 0.33f;
     car.frontTyres.frontWheelInertia = 1.20f;
+    car.frontTyres.tyreWidth = 0.270f;
 
+    car.rearTyres.tyreWidth = 0.310f;
     car.rearTyres.staticCamber = -2.8f;
     car.rearTyres.camberGripStrength = 0.10f;
     car.rearTyres.CamberGain = -19.0f;

@@ -64,13 +64,12 @@ bool TelemetryRecorder::Start(const std::string &filename)
         << "diffSpeed,diffTargetTorque,diffLoadBiasTorque,diffTotalTorque,"
         << "mass,dragMagnitude,downforceMagnitude,frontDownforce,"
         << "rearDownforce,"
-        << "frontYawTorque,rearYawTorque,totalTyreYawTorque,yawDampingTorque,"
-        << "localYawRate,"
-        << "lateralYawTorque, longitudinalYawTorque,"
+        << "frontYawTorque,rearYawTorque,"
+        << "totalTyreYawTorque,totalBodyYawTorque,"
+        << "localYawRate,yawDampingTorque,"
+        << "FL_wheelYawTorque,FR_wheelYawTorque,RL_wheelYawTorque,RR_wheelYawTorque,"
         << "FL_lateralYawTorque,FR_lateralYawTorque,RL_lateralYawTorque,RR_lateralYawTorque,"
         << "FL_longitudinalYawTorque,FR_longitudinalYawTorque,RL_longitudinalYawTorque,RR_longitudinalYawTorque,"
-        << "FL_totalTyreYawTorque,FR_totalTyreYawTorque,RL_totalTyreYawTorque,RR_totalTyreYawTorque,"
-        << "totalBodyYawTorque,"
         << "suspensionYawTorque,"
         << "yawTorqueBeforeTyres,"
         << "yawTorqueAfterTyres,"
@@ -83,7 +82,8 @@ bool TelemetryRecorder::Start(const std::string &filename)
         << "FL_combinedSlip,FR_combinedSlip,RL_combinedSlip,RR_combinedSlip,"
         << "FL_maxFriction,FR_maxFriction,RL_maxFriction,RR_maxFriction,"
         << "FL_frictionForce,FR_frictionForce,RL_frictionForce,RR_frictionForce,"
-        << "frontMass, rearMass\n";
+        << "frontMass, rearMass,"
+        << "chassisContactType\n";
 
     m_recording = true;
     return true;
@@ -267,10 +267,12 @@ void TelemetryRecorder::Record(float deltaTime, const SharedVehicleInputs &input
     m_file << ',' << g_DebugTelemetry.frontYawTorque;
     m_file << ',' << g_DebugTelemetry.rearYawTorque;
     m_file << ',' << g_DebugTelemetry.totalTyreYawTorque;
-    m_file << ',' << g_DebugTelemetry.yawDampingTorque;
+    m_file << ',' << g_DebugTelemetry.totalBodyYawTorque;
     m_file << ',' << g_DebugTelemetry.localYawRate;
-    m_file << ',' << g_DebugTelemetry.lateralYawTorque;
-    m_file << ',' << g_DebugTelemetry.longitudinalYawTorque;
+    m_file << ',' << g_DebugTelemetry.yawDampingTorque;
+
+    for (int i = 0; i < 4; ++i)
+        m_file << ',' << g_DebugTelemetry.wheelYawTorque[i];
 
     for (int i = 0; i < 4; ++i)
         m_file << ',' << g_DebugTelemetry.lateralYawTorque[i];
@@ -278,13 +280,12 @@ void TelemetryRecorder::Record(float deltaTime, const SharedVehicleInputs &input
     for (int i = 0; i < 4; ++i)
         m_file << ',' << g_DebugTelemetry.longitudinalYawTorque[i];
 
-    for (int i = 0; i < 4; ++i)
-        m_file << ',' << g_DebugTelemetry.totalTyreYawTorque[i];
-    m_file << ',' << g_DebugTelemetry.totalBodyYawTorque;
     m_file << ',' << g_DebugTelemetry.suspensionYawTorque;
+
     m_file << ',' << g_DebugTelemetry.yawTorqueBeforeTyres
            << ',' << g_DebugTelemetry.yawTorqueAfterTyres
            << ',' << g_DebugTelemetry.yawTorqueTyreDelta;
+
     m_file << ',' << g_DebugTelemetry.yawBeforeSuspension
            << ',' << g_DebugTelemetry.yawAfterSuspension
            << ',' << g_DebugTelemetry.yawAfterCombined;
@@ -306,6 +307,8 @@ void TelemetryRecorder::Record(float deltaTime, const SharedVehicleInputs &input
 
     m_file << ',' << g_DebugTelemetry.frontMass;
     m_file << ',' << g_DebugTelemetry.rearMass;
+    m_file << ',' << g_DebugTelemetry.chassisContactType;
+
     m_file << '\n';
 
     m_elapsedTime += deltaTime;

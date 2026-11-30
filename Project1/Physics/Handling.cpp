@@ -26,6 +26,9 @@ bool Handling::CheckResetRequested()
     rWasPressed = rIsDown;
     if (request)
     {
+        smoothedSteering = 0.0f;
+        m_steeringVelocity = 0.0f;
+
         for (int i = 0; i < 4; i++)
         {
             m_wheels[i].compression = 0.0f;
@@ -46,9 +49,8 @@ void Handling::SetVehicleDefinition(
     {
         m_wheels[i].localOffset = m_vehicle.wheelOffsets[i];
 
-        //const float wheelbase = m_vehicle.Offset_Z_Front + m_vehicle.Offset_Z_Back;
-        //const float comZ =(m_vehicle.frontWeightDistribution - 0.5f) * wheelbase;
-       //m_wheels[i].localOffset.setZ(m_wheels[i].localOffset.z() - comZ);
+        m_wheels[i].localOffset.setY(
+            m_wheels[i].localOffset.y() + 0.40f);
 
         if (i < 2)
         {
@@ -66,35 +68,83 @@ void Handling::SetVehicleDefinition(
 void Handling::ProcessSuspensionData(int wheelIdx, WheelRayHit hitData)
 {
     float droopExtension = 0.1f;
-    if (hitData.isGrounded && hitData.hitDist <= (m_vehicle.suspensionRestLength + droopExtension))
+
+    if (hitData.isGrounded &&
+        hitData.hitDist <= (m_vehicle.suspensionRestLength + droopExtension))
     {
         float diff = m_vehicle.suspensionRestLength - hitData.hitDist;
+
         m_wheels[wheelIdx].worldPos = hitData.hitPointWorld;
         m_wheels[wheelIdx].localVelocity = hitData.wheelVelocity;
+        m_wheels[wheelIdx].groundNormal = hitData.groundNormal;
         m_wheels[wheelIdx].isGrounded = true;
+        
 
         g_DebugTelemetry.diff[wheelIdx] = diff;
+
         float rawCompression = diff / m_vehicle.suspensionRestLength;
-        m_wheels[wheelIdx].compression = clamp(rawCompression, 0.0f, 1.0f);
+
+        float maxExtension =
+            droopExtension / m_vehicle.suspensionRestLength;
+
+        m_wheels[wheelIdx].compression =
+            clamp(rawCompression, -maxExtension, 1.0f);
     }
     else
     {
         m_wheels[wheelIdx].isGrounded = false;
         m_wheels[wheelIdx].compression = 0.0f;
+        m_wheels[wheelIdx].groundNormal = btVector3(0, 1, 0);
+
         g_DebugTelemetry.diff[wheelIdx] = 0.0f;
     }
 }
 
 SuspensionResults Handling::CalculateSuspension(float deltaTime)
 {
-    SuspensionResults results;
+    SuspensionResults results = {};
+
+    float baseSupport[4] = {};
+    float arbSupport[4] = {};
 
     btTransform tr;
     m_carBody->getMotionState()->getWorldTransform(tr);
     btVector3 carUp = tr.getBasis().getColumn(1);
 
-    float frontRollForce = (m_wheels[0].compression - m_wheels[1].compression) * m_vehicle.suspensionRestLength * m_vehicle.frontARBStiffness;
-    float rearRollForce = (m_wheels[2].compression - m_wheels[3].compression) * m_vehicle.suspensionRestLength * m_vehicle.rearARBStiffness;
+    // Progressive anti-roll bar response.
+    constexpr float arbReferenceDisplacement = 0.10f;
+    constexpr float arbNonlinearBlend = 0.50f;
+
+    float frontDisplacement =
+        (m_wheels[0].compression - m_wheels[1].compression) *
+        m_vehicle.suspensionRestLength;
+
+    float rearDisplacement =
+        (m_wheels[2].compression - m_wheels[3].compression) *
+        m_vehicle.suspensionRestLength;
+
+    auto CalculateARBForce = [&](float displacement, float stiffness)
+    {
+        float linearForce =
+            stiffness * displacement;
+
+        float nonlinearForce =
+            stiffness * displacement * abs(displacement) /
+            arbReferenceDisplacement;
+
+        return linearForce * (1.0f - arbNonlinearBlend) +
+               nonlinearForce * arbNonlinearBlend;
+    };
+
+    float frontRollForce =
+        CalculateARBForce(
+            frontDisplacement,
+            m_vehicle.frontARBStiffness);
+
+    float rearRollForce =
+        CalculateARBForce(
+            rearDisplacement,
+            m_vehicle.rearARBStiffness);
 
     for (int i = 0; i < 4; i++)
     {
@@ -116,53 +166,154 @@ SuspensionResults Handling::CalculateSuspension(float deltaTime)
         float vel = m_wheels[i].suspensionRelativeVelocity;
         float absVel = abs(vel);
         float springRate = front ? m_vehicle.suspension.frontSpringRate : m_vehicle.suspension.rearSpringRate;
-        float springForce = m_wheels[i].compression * m_vehicle.suspensionRestLength * springRate;
+        //float springForce = m_wheels[i].compression * m_vehicle.suspensionRestLength * springRate;
 
-        float currentDamping = 0.0f;
+        constexpr float springProgression = 0.25f;
+        constexpr float referenceCompression = 0.50f;
+
+        float compression = max(m_wheels[i].compression, 0.0f);
+        float compressionTravel =
+            compression * m_vehicle.suspensionRestLength;
+
+        float springForce =
+            compressionTravel * springRate *
+            (1.0f + springProgression *
+                        (compression - 2.0f * referenceCompression));
+
+
+        float stiffnessRatio =
+            1.0f + 2.0f * springProgression *
+                       (compression - referenceCompression);
+
+        float progressiveDampingScale =
+            sqrtf(max(stiffnessRatio, 0.01f));
+
+        // Continuous digressive damping.
+        float slowDamping = 0.0f;
+        float fastDamping = 0.0f;
+        float threshold = 0.0f;
 
         if (vel > 0.0f)
         {
-            float threshold = front ? m_vehicle.suspension.frontFastBumpThreshold : m_vehicle.suspension.rearFastBumpThreshold;
-            currentDamping = front ? (absVel > threshold ? m_vehicle.suspension.frontFastBump : m_vehicle.suspension.frontSlowBump) : (absVel > threshold ? m_vehicle.suspension.rearFastBump : m_vehicle.suspension.rearSlowBump);
+            slowDamping = front
+                              ? m_vehicle.suspension.frontSlowBump
+                              : m_vehicle.suspension.rearSlowBump;
+
+            fastDamping = front
+                              ? m_vehicle.suspension.frontFastBump
+                              : m_vehicle.suspension.rearFastBump;
+
+            threshold = front
+                            ? m_vehicle.suspension.frontFastBumpThreshold
+                            : m_vehicle.suspension.rearFastBumpThreshold;
         }
         else
         {
-            float threshold = front ? m_vehicle.suspension.frontFastReboundThreshold : m_vehicle.suspension.rearFastReboundThreshold;
-            currentDamping = front ? (absVel > threshold ? m_vehicle.suspension.frontFastRebound : m_vehicle.suspension.frontRebound) : (absVel > threshold ? m_vehicle.suspension.rearFastRebound : m_vehicle.suspension.rearRebound);
+            slowDamping = front
+                              ? m_vehicle.suspension.frontRebound
+                              : m_vehicle.suspension.rearRebound;
+
+            fastDamping = front
+                              ? m_vehicle.suspension.frontFastRebound
+                              : m_vehicle.suspension.rearFastRebound;
+
+            threshold = front
+                            ? m_vehicle.suspension.frontFastReboundThreshold
+                            : m_vehicle.suspension.rearFastReboundThreshold;
         }
 
-        float dampingForce = vel * currentDamping * m_vehicle.suspension.dampingScale;
+        threshold = max(threshold, 0.0f);
 
-        float arbForce = 0.0f;
+        float slowForce = min(absVel, threshold) * slowDamping;
 
-        if (i == 0)
-            arbForce = -frontRollForce;
-        if (i == 1)
-            arbForce = frontRollForce;
-        if (i == 2)
-            arbForce = -rearRollForce;
-        if (i == 3)
-            arbForce = rearRollForce;
+        float fastForce = max(absVel - threshold, 0.0f) * fastDamping;
+
+        float dampingForce =
+            (vel >= 0.0f ? 1.0f : -1.0f) *
+            (slowForce + fastForce) *
+            m_vehicle.suspension.dampingScale;
+
+        
+
+        dampingForce *= progressiveDampingScale;
+
+        dampingForce *= 0.50f;
+
+
 
         float bumpStopForce = 0.0f;
 
-        if (m_wheels[i].compression > m_vehicle.suspension.bumpStopStart)
+        float bumpStopStart = m_vehicle.suspension.bumpStopStart;
+
+        if (compression > bumpStopStart)
         {
-            float extra = (m_wheels[i].compression - m_vehicle.suspension.bumpStopStart) * m_vehicle.suspensionRestLength;
-            bumpStopForce = extra * m_vehicle.suspension.bumpStopRate;
+            float excessCompression = compression - bumpStopStart;
+
+            float engagement =
+                excessCompression / max(1.0f - bumpStopStart, 0.001f);
+
+            float excessTravel =
+                excessCompression * m_vehicle.suspensionRestLength;
+
+            bumpStopForce =
+                excessTravel *
+                m_vehicle.suspension.bumpStopRate *
+                engagement;
+        }
+        baseSupport[i] = max(
+            springForce + dampingForce + bumpStopForce,
+            0.0f);
+
+        m_wheels[i].lastCompression = m_wheels[i].compression;
+        g_DebugTelemetry.dampingForce[i] = dampingForce;
+    }
+
+        // Paired anti-roll bar load redistribution.
+    auto DistributeARB = [&](int left, int right, float requestedForce)
+    {
+        if (!m_wheels[left].isGrounded ||
+            !m_wheels[right].isGrounded)
+        {
+            return;
         }
 
-        float totalForceScalar = springForce + dampingForce + arbForce + bumpStopForce;
+        float transfer = clamp(
+            requestedForce,
+            -baseSupport[left],
+            baseSupport[right]);
 
-        if (totalForceScalar < 0.0f)
+        arbSupport[left] = transfer;
+        arbSupport[right] = -transfer;
+    };
+
+    DistributeARB(0, 1, frontRollForce);
+    DistributeARB(2, 3, rearRollForce);
+
+    // Final suspension force application.
+    for (int i = 0; i < 4; i++)
+    {
+        results.wheels[i].active = false;
+
+        if (!m_wheels[i].isGrounded)
         {
-            totalForceScalar = 0.0f;
+            m_wheels[i].suspensionForce = 0.0f;
+            continue;
         }
+
+        float totalForceScalar =
+            baseSupport[i] + arbSupport[i];
 
         m_wheels[i].suspensionForce = totalForceScalar;
 
         if (totalForceScalar > 0.0f)
         {
+            btVector3 wheelWorldPos =
+                tr * m_wheels[i].localOffset;
+
+            btVector3 relPos =
+                wheelWorldPos - tr.getOrigin();
+
+            
             btVector3 finalForce = carUp * totalForceScalar;
 
             results.wheels[i].force[0] = finalForce.x();
@@ -172,13 +323,10 @@ SuspensionResults Handling::CalculateSuspension(float deltaTime)
             results.wheels[i].offset[0] = relPos.x();
             results.wheels[i].offset[1] = relPos.y();
             results.wheels[i].offset[2] = relPos.z();
+
             results.wheels[i].active = true;
         }
-
-        m_wheels[i].lastCompression = m_wheels[i].compression;
-        g_DebugTelemetry.dampingForce[i] = dampingForce;
     }
-
     return results;
 }
 
@@ -200,13 +348,75 @@ PhysicsAdvice Handling::CalculateFriction(float steeringInput, const btTransform
     float highSpeedAngle = m_vehicle.highSpeedSteerAngle;
     float speedNormalization = clamp(speedKMH / 250.0f, 0.0f, 1.0f);
     float currentMaxSteer = lowSpeedAngle + (speedNormalization * (highSpeedAngle - lowSpeedAngle));
-    float speedFactor = clamp(speedKMH / 180.0f, 0.0f, 1.0f);
-    float steerInSpeed = 4.0f - speedFactor * 1.5f;
-    float returnSpeed = 8.0f - speedFactor * 2.0f;
+
+    constexpr float extraSteerAngle = 0.30f;
+    constexpr float extraSteerFadeSpeed = 60.0f;
+
+    float lowSpeedSteerFactor = 1.0f - clamp(abs(speedKMH) / extraSteerFadeSpeed, 0.0f, 1.0f);
+
+    currentMaxSteer += extraSteerAngle * lowSpeedSteerFactor;
+
+    /* float speedFactor = clamp(speedKMH / 180.0f, 0.0f, 1.0f);
+    float steerInSpeed = 7.0f - speedFactor * 1.5f;
+    float returnSpeed = 7.0f - speedFactor * 1.5f;
     float steeringSmoothSpeed = (abs(steeringInput) < 0.1f) ? returnSpeed : steerInSpeed;
     float steeringAlpha = clamp(steeringSmoothSpeed * deltaTime, 0.0f, 1.0f);
 
     smoothedSteering = LERP(smoothedSteering, steeringInput, steeringAlpha);
+    float steeringValue = smoothedSteering * currentMaxSteer;*/
+
+    // Steering 2.0 — GT3-inspired spring-damper dynamics
+
+    constexpr float steeringSpring = 100.0f;
+    constexpr float steeringDamping = 22.0f;
+    constexpr float centringSpring = 80.0f;
+    constexpr float maxAngularSpeed = 2.0943951f;
+
+    float target = clamp(steeringInput, -1.0f, 1.0f);
+
+    float maxSteeringVelocity =
+        maxAngularSpeed / max(currentMaxSteer, 0.001f);
+
+    float acceleration =
+        (target - smoothedSteering) * steeringSpring -
+        m_steeringVelocity * steeringDamping;
+
+    // Additional acceleration towards the centre.
+    bool isReturning =
+        (smoothedSteering > 0.0f && target < smoothedSteering) ||
+        (smoothedSteering < 0.0f && target > smoothedSteering);
+
+    if (isReturning)
+    {
+        acceleration -= smoothedSteering * centringSpring;
+    }
+
+    // Integrate steering velocity.
+    m_steeringVelocity += acceleration * deltaTime;
+
+    m_steeringVelocity = clamp(
+        m_steeringVelocity,
+        -maxSteeringVelocity,
+        maxSteeringVelocity);
+
+    // Integrate steering position.
+    float nextSteering =
+        smoothedSteering + m_steeringVelocity * deltaTime;
+
+    // Prevent overshooting the requested steering position.
+    if ((smoothedSteering <= target && target <= nextSteering) ||
+        (target <= smoothedSteering && nextSteering <= target))
+    {
+        smoothedSteering = target;
+        m_steeringVelocity = 0.0f;
+    }
+    else
+    {
+        smoothedSteering = clamp(nextSteering, -1.0f, 1.0f);
+    }
+
+    currentMaxSteer *= 0.5f;
+
     float steeringValue = smoothedSteering * currentMaxSteer;
 
     float totalLatForce = 0.0f;
@@ -233,9 +443,10 @@ PhysicsAdvice Handling::CalculateFriction(float steeringInput, const btTransform
     float rearWeightDistribution = 1.0f - m_vehicle.frontWeightDistribution;
     float staticFrontLoad = m_vehicle.mass * 9.81f * m_vehicle.frontWeightDistribution * 0.5f;
     float staticRearLoad = m_vehicle.mass * 9.81f * rearWeightDistribution * 0.5f;
-    float aeroScale = 3.25f;
-    float frontDownforce = speed * speed * m_vehicle.frontDownforceCoeff * aeroScale;
-    float rearDownforce = speed * speed * m_vehicle.rearDownforceCoeff * aeroScale;
+    constexpr float airDensity = 1.225f;
+    float dynamicPressure = 0.5f * airDensity * speed * speed;
+    float frontDownforce = dynamicPressure * m_vehicle.frontDownforceCoeff;
+    float rearDownforce = dynamicPressure * m_vehicle.rearDownforceCoeff;
     float frontAeroPerWheel = frontDownforce * 0.5f;
     float rearAeroPerWheel = rearDownforce * 0.5f;
 
@@ -248,7 +459,9 @@ PhysicsAdvice Handling::CalculateFriction(float steeringInput, const btTransform
 
         if (!m_wheels[i].isGrounded)
         {
-            m_wheels[i].lastCompression = 0.0f;
+            m_wheels[i].lastCompression =
+                -0.10f / m_vehicle.suspensionRestLength;
+
             m_wheels[i].suspensionForce = 0.0f;
             continue;
         }
@@ -256,7 +469,7 @@ PhysicsAdvice Handling::CalculateFriction(float steeringInput, const btTransform
         float springLoad = max(0.0f, m_wheels[i].suspensionForce);
         float baseLoad = (i < 2) ? staticFrontLoad : staticRearLoad;
         float aeroLoad = (i < 2) ? frontAeroPerWheel : rearAeroPerWheel;
-        float dynamicDelta = springLoad - baseLoad;
+        float dynamicDelta = springLoad - (baseLoad + aeroLoad);
         float rawLoad = baseLoad + aeroLoad + dynamicDelta * m_vehicle.loadTransferStrength;
         float effectiveLoad = clamp(rawLoad, 0.0f, 45000.0f);
 
@@ -271,54 +484,121 @@ PhysicsAdvice Handling::CalculateFriction(float steeringInput, const btTransform
             steeringAngle = steeringValue * ack;
         }
 
+        m_wheelSteeringAngles[i] = steeringAngle;
+
         float localSideVel = m_wheels[i].localVelocity.x();
         float localForwardVel = m_wheels[i].localVelocity.z();
         float currentVx = localForwardVel;
         float currentVy = localSideVel;
 
-        float cosA = cos(steeringAngle);
-        float sinA = sin(steeringAngle);
-        float tireSlipVel = (localSideVel * cosA) - (localForwardVel * sinA);
-        float tireForwardVel = (localSideVel * sinA) + (localForwardVel * cosA);
+        // Ground-relative tyre contact basis.
+        const btVector3 &groundNormal = m_wheels[i].groundNormal;
+
+        btVector3 steeredForward =
+            btMatrix3x3(btQuaternion(carUp, steeringAngle)) * carForward;
+
+        // Project the wheel heading onto the road surface.
+        btVector3 wheelForwardDir =
+            steeredForward -
+            groundNormal * steeredForward.dot(groundNormal);
+
+        // Protect against degenerate projections.
+        if (wheelForwardDir.length2() < 0.000001f)
+        {
+            wheelForwardDir = carRight.cross(groundNormal);
+        }
+
+        if (wheelForwardDir.length2() < 0.000001f)
+        {
+            wheelForwardDir = groundNormal.cross(btVector3(0, 0, 1));
+        }
+
+        wheelForwardDir.normalize();
+
+        btVector3 wheelRightDir =
+            groundNormal.cross(wheelForwardDir).normalized();
+
+        // Store the contact basis.
+        m_wheels[i].wheelForwardDir = wheelForwardDir;
+        m_wheels[i].wheelRightDir = wheelRightDir;
+
+        // Convert the existing chassis-local velocity back to world space.
+        btVector3 wheelVelocityWorld =
+            tr.getBasis() * m_wheels[i].localVelocity;
+
+        // Measure velocity along the actual road-relative tyre axes.
+        float tireSlipVel = wheelVelocityWorld.dot(wheelRightDir);
+        float tireForwardVel = wheelVelocityWorld.dot(wheelForwardDir);
+
+        m_wheels[i].roadForwardSpeed = tireForwardVel;
 
         float wheelRadius = (i < 2) ? m_vehicle.frontTyres.wheelRadius : m_vehicle.rearTyres.wheelRadius;
         float wheelLinearSpeed = m_wheels[i].angularVelocity * wheelRadius;
         float roadSpeed = tireForwardVel;
         float slipRatio = (wheelLinearSpeed - roadSpeed) / max(abs(roadSpeed), 1.0f);
 
+        /*
         float slipAngle = 0.0f;
 
         if (abs(tireForwardVel) > 0.5f)
         {
             float slipDenom = max(abs(tireForwardVel), 8.0f);
             slipAngle = atan2(tireSlipVel, slipDenom);
-        }
+        }*/
 
-        float compressionTravel = m_wheels[i].compression * m_vehicle.suspensionRestLength;
-        float camberDeg = (i < 2) ? m_vehicle.frontTyres.staticCamber : m_vehicle.rearTyres.staticCamber;
-        float camberGain = (i < 2) ? m_vehicle.frontTyres.CamberGain : m_vehicle.rearTyres.CamberGain;
+        float slipAngle = atan2(
+            tireSlipVel,
+            max(abs(tireForwardVel), 0.1f));
 
+        float compressionTravel =
+            m_wheels[i].compression * m_vehicle.suspensionRestLength;
+
+        float camberDeg =
+            (i < 2)
+                ? m_vehicle.frontTyres.staticCamber
+                : m_vehicle.rearTyres.staticCamber;
+
+        float camberGain =
+            (i < 2)
+                ? m_vehicle.frontTyres.CamberGain
+                : m_vehicle.rearTyres.CamberGain;
+
+        // Existing suspension-induced camber.
         camberDeg += compressionTravel * camberGain;
+
+        // Actual steered wheel axle before ground projection.
+        const btVector3 steeredRight =
+            btMatrix3x3(btQuaternion(carUp, steeringAngle)) * carRight;
+
+        // Wheel inclination relative to the road.
+        const float inclination = btAsin(
+            clamp(steeredRight.dot(groundNormal), -1.0f, 1.0f));
+
+        // Convert to signed camber for each side.
+        // Convention: negative camber means top of tyre leaning inward.
+        const float sideSign = (i % 2 == 0) ? -1.0f : 1.0f;
+
+        constexpr float camberRadToDeg = 57.2957795f;
+
+        camberDeg += inclination * sideSign * camberRadToDeg;
 
         float currentWheelTheta = 0.0f;
         float currentWheelMu = 0.0f;
         float telemetryVx = 0.0f;
         float telemetryVy = 0.0f;
 
-        float frictionForceScalar = m_tyres[i].Update(tyreLoad, slipAngle, speedKMH, currentVx, currentVy, currentWheelTheta, currentWheelMu, telemetryVx, telemetryVy, camberDeg, i, slipRatio, deltaTime);
+        float frictionForceScalar = m_tyres[i].Update(tyreLoad, slipAngle, speedKMH, currentVx, currentVy, currentWheelTheta, currentWheelMu, telemetryVx, telemetryVy, camberDeg, i, slipRatio, deltaTime, tireForwardVel,
+                                                      tireSlipVel);
 
 
         m_wheels[i].lateralForce = frictionForceScalar;
 
-        btVector3 wheelRightDir = carRight;
-
-        if (abs(steeringAngle) > 0.0001f)
-        {
-            wheelRightDir = btMatrix3x3(btQuaternion(carUp, steeringAngle)) * carRight;
-        }
+ 
 
         advice.friction[i].force = wheelRightDir * frictionForceScalar;
-        advice.friction[i].offset = tr.getBasis() * m_wheels[i].localOffset;
+        
+    advice.friction[i].offset = tr.getBasis() * m_wheels[i].localOffset;
+
         advice.friction[i].active = true;
 
         if (handlingDebug)
@@ -411,6 +691,9 @@ void Handling::ApplyFrontLimitedSlipDifferential(float &frontLeftTorque, float &
 
     float totalDiffTorque = m_currentFrontLockTorque + targetLoadBiasTorque;
 
+
+    totalDiffTorque = 0.0f;
+
     frontLeftTorque -= totalDiffTorque;
     frontRightTorque += totalDiffTorque;
 
@@ -448,6 +731,8 @@ void Handling::ApplyRearLimitedSlipDifferential(float &rearLeftTorque, float &re
     targetLoadBiasTorque = clamp(targetLoadBiasTorque, -m_vehicle.diffMaxLoadBiasTorque, m_vehicle.diffMaxLoadBiasTorque);
 
     float totalDiffTorque = m_currentRearLockTorque + targetLoadBiasTorque;
+
+    totalDiffTorque = 0.0f;
 
     rearLeftTorque -= totalDiffTorque;
     rearRightTorque += totalDiffTorque;
@@ -512,9 +797,18 @@ PhysicsAdvice Handling::CalculateDrivingForces(float throttle, float brake, cons
 
         m_wheels[i].brakeTorque = brakeTorque * wheelDir;
 
-        float netTorque = m_wheels[i].driveTorque - m_wheels[i].brakeTorque - m_wheels[i].tireReactionTorque;
+    m_wheels[i].tireReactionTorque =
+            m_wheels[i].isGrounded
+                ? m_tyres[i].GetLongitudinalForce() * wheelRadius
+                : 0.0f;
+
         float driveTorque = m_wheels[i].driveTorque;
         float tireReactionTorque = m_wheels[i].tireReactionTorque;
+
+        float netTorque =
+            driveTorque -
+            m_wheels[i].brakeTorque -
+            tireReactionTorque;
 
         m_wheels[i].angularAcceleration = netTorque / m_wheels[i].wheelInertia;
         m_wheels[i].angularVelocity += m_wheels[i].angularAcceleration * deltaTime;
@@ -529,7 +823,7 @@ PhysicsAdvice Handling::CalculateDrivingForces(float throttle, float brake, cons
 
         if (m_wheels[i].isGrounded)
         {
-            float wheelForwardSpeed = m_wheels[i].localVelocity.z();
+            float wheelForwardSpeed = m_wheels[i].roadForwardSpeed;
             float roadAngularVel = wheelForwardSpeed / wheelRadius;
 
             const float couplingRate = 0.0f;
@@ -540,7 +834,10 @@ PhysicsAdvice Handling::CalculateDrivingForces(float throttle, float brake, cons
 
         m_wheels[i].angularVelocity = clamp(m_wheels[i].angularVelocity, -500.0f, 500.0f);
 
-        float roadAngularVelocity = m_wheels[i].localVelocity.z() / wheelRadius;
+        float roadAngularVelocity =
+            m_wheels[i].isGrounded
+                ? m_wheels[i].roadForwardSpeed / wheelRadius
+                : 0.0f;
 
         g_DebugTelemetry.wheelAngularVelocity[i] = m_wheels[i].angularVelocity;
         g_DebugTelemetry.roadAngularVelocity[i] = roadAngularVelocity;
@@ -550,9 +847,9 @@ PhysicsAdvice Handling::CalculateDrivingForces(float throttle, float brake, cons
         g_DebugTelemetry.tireReactionTorque[i] = tireReactionTorque;
         g_DebugTelemetry.wheelAngularAcceleration[i] = m_wheels[i].angularAcceleration;
     }
-
     btVector3 carForward = tr.getBasis().getColumn(2);
 
+    btVector3 carUp = tr.getBasis().getColumn(1);
     for (int i = 0; i < 4; i++)
     {
         advice.friction[i].active = false;
@@ -574,8 +871,12 @@ PhysicsAdvice Handling::CalculateDrivingForces(float throttle, float brake, cons
         m_wheels[i].tireReactionTorque = drivingForce * wheelRadius;
         m_wheels[i].longitudinalForce = totalForce;
 
-        advice.friction[i].force = carForward * totalForce;
-        advice.friction[i].offset = tr.getBasis() * m_wheels[i].localOffset;
+        const btVector3 &wheelForwardDir = m_wheels[i].wheelForwardDir;
+
+        advice.friction[i].force = wheelForwardDir * totalForce;
+        advice.friction[i].offset =
+            m_wheels[i].contactPointWorld -
+            m_carBody->getCenterOfMassPosition();
         advice.friction[i].active = true;
 
         g_DebugTelemetry.drivingForce[i] = drivingForce;
@@ -633,7 +934,10 @@ PhysicsAdvice Handling::CombinedForces(float steeringInput, const btTransform &t
         float total = sqrt(latMag * latMag + longMag * longMag);
 
         combinedAdvice.friction[i].force = combinedForce;
-        combinedAdvice.friction[i].offset = lateralAdvice.friction[i].active ? lateralAdvice.friction[i].offset : driveAdvice.friction[i].offset;
+        combinedAdvice.friction[i].offset =
+            lateralAdvice.friction[i].active
+                ? lateralAdvice.friction[i].offset
+                : driveAdvice.friction[i].offset;
         combinedAdvice.friction[i].active = true;
 
         if (currentSpeed > 100.0f)

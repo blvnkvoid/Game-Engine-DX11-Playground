@@ -13,6 +13,7 @@ VehicleDefinition NSX_JGTC2000::CreateDefinition()
     car.rollInertiaScale = 1.00f;
     car.yawDamping = 0.0f;
     car.bodyLength = 4.43f;
+    car.bodyHeight = 1.09f;
     car.Offset_X = 0.95f;
     car.Offset_Y = 0.15f;
     car.Offset_Z_Front = 1.416f;
@@ -27,9 +28,9 @@ VehicleDefinition NSX_JGTC2000::CreateDefinition()
     // ---------------------------------------------------------
     // 2. Aero
     // ---------------------------------------------------------
-    car.dragCoefficient = 0.42f;
-    car.frontDownforceCoeff = 0.120f;
-    car.rearDownforceCoeff = 0.180f;
+    car.dragCoefficient = 0.920f;
+    car.frontDownforceCoeff = 0.700f;
+    car.rearDownforceCoeff = 1.050f;
 
     // ---------------------------------------------------------
     // 3. Engine
@@ -130,8 +131,9 @@ VehicleDefinition NSX_JGTC2000::CreateDefinition()
     car.frontTyres.CamberGain = -18.0f;
     car.frontTyres.wheelRadius = 0.34f;
     car.frontTyres.frontWheelInertia = 1.45f;
+    car.frontTyres.tyreWidth = 0.310f;
 
-
+    car.rearTyres.tyreWidth = 0.330f;
     car.rearTyres.staticCamber = -1.0f;
     car.rearTyres.camberGripStrength = 0.10f;
     car.rearTyres.CamberGain = -20.0f;

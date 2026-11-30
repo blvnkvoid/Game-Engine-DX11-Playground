@@ -16,6 +16,7 @@ VehicleDefinition Chiron::CreateDefinition()
 
     car.yawDamping = 5200.0f;
     car.bodyLength = 4.544f;
+    car.bodyHeight = 1.212f;
     car.Offset_X = 0.95f;
     car.Offset_Y = 0.15f;
     car.Offset_Z_Front = 1.65f;
@@ -33,10 +34,10 @@ VehicleDefinition Chiron::CreateDefinition()
     // ---------------------------------------------------------
     // Chiron is slippery for what it is, but still has substantial
     // high-speed aero. Keep this far below prototype-race-car levels.
-    car.dragCoefficient = 0.35f;
+    car.dragCoefficient = 0.820f;
 
-    car.frontDownforceCoeff = 0.085f;
-    car.rearDownforceCoeff = 0.145f;
+    car.frontDownforceCoeff = 0.120f;
+    car.rearDownforceCoeff = 0.300f;
 
     // ---------------------------------------------------------
     // 3. Engine
@@ -183,8 +184,11 @@ VehicleDefinition Chiron::CreateDefinition()
 
     car.frontTyres.wheelRadius = 0.355f;
     car.frontTyres.frontWheelInertia = 1.85f;
+    car.frontTyres.tyreWidth = 0.285f;
 
     // Rear
+
+    car.rearTyres.tyreWidth = 0.355f;
     car.rearTyres.frictionCoeff = 1.46f;
     car.rearTyres.loadSmoothing = 10.0f;
     car.rearTyres.stiffness = 22000.0f;

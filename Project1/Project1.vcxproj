@@ -195,9 +195,11 @@
     <ClCompile Include="Input\Input.cpp" />
     <ClCompile Include="Physics\Handling.cpp" />
     <ClCompile Include="Physics\PhysicsEngine.cpp" />
+    <ClCompile Include="Physics\PlanarCollision.cpp" />
     <ClCompile Include="Physics\TelemetryRecorder.cpp" />
     <ClCompile Include="Physics\TorqueManager.cpp" />
     <ClCompile Include="Physics\Tyres.cpp" />
+    <ClCompile Include="Physics\VehicleSetupEditor.cpp" />
     <ClCompile Include="Physics\VehicleTelemetry.cpp" />
     <ClCompile Include="Scene\Camera.cpp" />
     <ClCompile Include="Scene\GameObject.cpp" />
@@ -271,12 +273,15 @@
     <ClInclude Include="Imgui\imstb_rectpack.h" />
     <ClInclude Include="Imgui\imstb_textedit.h" />
     <ClInclude Include="Imgui\imstb_truetype.h" />
+    <ClInclude Include="Physics\BulletDebugDrawer.h" />
     <ClInclude Include="Physics\Handling.h" />
     <ClInclude Include="Physics\PhysicsEngine.h" />
+    <ClInclude Include="Physics\PlanarCollision.h" />
     <ClInclude Include="Physics\TelemetryRecorder.h" />
     <ClInclude Include="Physics\TorqueManager.h" />
     <ClInclude Include="Physics\TyreCurveGraph.h" />
     <ClInclude Include="Physics\Tyres.h" />
+    <ClInclude Include="Physics\VehicleSetupEditor.h" />
     <ClInclude Include="Physics\VehicleTelemetry.h" />
     <ClInclude Include="Scene\Camera.h" />
     <ClInclude Include="Scene\GameObject.h" />

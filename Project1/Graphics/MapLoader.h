@@ -14,6 +14,7 @@
 #include <DirectXCollision.h>
 #include "../Scene/Camera.h"
 #include <sstream>
+#include "../Tracks/TrackTable.h"
 #include "SharedMaterialLoader.h"
 
 struct MapMarker
@@ -181,7 +182,8 @@ public:
         const SharedSceneData& engineSceneData,
         const DirectX::BoundingFrustum& frustum,
         ID3D11DepthStencilState* depthWriteOn,
-        const DirectX::XMFLOAT3 &cameraPosition);
+        const DirectX::XMFLOAT3 &cameraPosition,
+        TrackRenderSettings &trackRenderSettings);
 
     void DrawShadow(
         ID3D11DeviceContext* context,
@@ -252,8 +254,8 @@ public:
 
  private:
 
-   void UpdateChunkResidency(const DirectX::XMFLOAT3 &cameraPosition);
-   bool UploadChunk(MapGeometryChunk &chunk);
+   void UpdateChunkResidency(const DirectX::XMFLOAT3 &cameraPosition, TrackRenderSettings &trackRenderSettings);
+   bool UploadChunk(MapGeometryChunk &chunk );
    static float DistanceToChunk(const DirectX::XMFLOAT3 &position, const DirectX::BoundingBox &bounds);
    void BuildGeometryChunks(const std::vector<UINT> &batchIndices);
    Microsoft::WRL::ComPtr<ID3D11Device> m_batchDevice;
@@ -308,7 +310,6 @@ public:
 
      MapRendererStats m_stats;
      bool m_lightsEnabled = true;
-
 
      SharedMaterialLoader* m_materialLoader = nullptr;
      std::vector<MapMeshSubset> m_mapSubsets;

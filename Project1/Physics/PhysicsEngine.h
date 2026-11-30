@@ -7,6 +7,7 @@
 #include <bullet/BulletCollision/CollisionDispatch/btInternalEdgeUtility.h>
 #include "../UI/TrackTiming.h"
 #include "TelemetryRecorder.h"
+#include "BulletDebugDrawer.h"
 
 #pragma warning(push)
 #pragma warning(disable : 26451) // Arithmetic overflow (the one you just found)
@@ -80,18 +81,22 @@ class PhysicsEngine
     btTransform m_startTransform;
     btVector3 ProjectToGround(const btVector3 &approximatePosition, float clearance = 0.6f) const;
 
-    static bool CustomInternalEdgeCallback(btManifoldPoint &cp, const btCollisionObjectWrapper *colObj0Wrap, int partId0, int index0, const btCollisionObjectWrapper *colObj1Wrap, int partId1, int index1)
+
+    static bool CustomInternalEdgeCallback(
+        btManifoldPoint &cp,
+        const btCollisionObjectWrapper *colObj0Wrap,
+        int partId0,
+        int index0,
+        const btCollisionObjectWrapper *colObj1Wrap,
+        int partId1,
+        int index1)
     {
-        btAdjustInternalEdgeContacts(cp, colObj1Wrap, colObj0Wrap, partId1, index1);
         cp.m_combinedFriction = 0.01f;
         cp.m_combinedRestitution = 0.00f;
 
-        if (cp.m_distance1 < -0.01f)
-        {
-            cp.m_distance1 = -0.01f;
-        }
         return true;
     }
+
 
     struct CollisionMeshStorage
     {
@@ -100,6 +105,43 @@ class PhysicsEngine
     };
 
     std::vector<std::unique_ptr<CollisionMeshStorage>> m_collisionMeshStorage;
+
+    struct GroundRayCallback
+        : public btCollisionWorld::ClosestRayResultCallback
+    {
+        using ClosestRayResultCallback::ClosestRayResultCallback;
+
+        btScalar addSingleResult(
+            btCollisionWorld::LocalRayResult &rayResult,
+            bool normalInWorldSpace) override
+        {
+            btVector3 normal = rayResult.m_hitNormalLocal;
+
+            if (!normalInWorldSpace)
+            {
+                normal = rayResult.m_collisionObject
+                             ->getWorldTransform()
+                             .getBasis() *
+                         normal;
+            }
+
+            // Ignore steep surfaces and keep searching.
+            if (normal.y() < 0.70f)
+                return 1.0f;
+
+            return ClosestRayResultCallback::addSingleResult(
+                rayResult, normalInWorldSpace);
+        }
+    };
+
+
+    const std::vector<DebugLine> &GetDebugLines() const
+    {
+        return m_debugDrawer.lines;
+    }
+
+    bool GetGroundHeight(float x, float z, float &groundHeight) const;
+
 
   private:
     btDefaultCollisionConfiguration *m_collisionConfig;
@@ -122,4 +164,8 @@ class PhysicsEngine
     void StepPhysics(float fixedDt, SharedVehicleInputs inputs);
     double m_physicsAccumulator = 0.0;
     TelemetryRecorder m_telemetryRecorder;
+
+    BulletDebugDrawer m_debugDrawer;
+
+
 };

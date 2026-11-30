@@ -13,6 +13,7 @@
 #include "../Tracks/TrackTable.h"
 #include <tracy/TracyD3D11.hpp>
 #include "SharedMaterialLoader.h"
+#include "../Physics/BulletDebugDrawer.h"
 
 class Scene; // Forward declaration (keeps the header light!)
 class Camera;
@@ -140,6 +141,10 @@ public:
         return m_shadowAlphaPS.Get();
     }
 
+    
+    void RenderDebugLines(const std::vector<DebugLine> &lines);
+    
+
 
   private:
     Sun m_sun;
@@ -218,4 +223,28 @@ public:
     UIContext m_uiContext;
 
     SharedMaterialLoader loader;    
+
+
+    
+    struct DebugLineVertex
+    {
+        DirectX::XMFLOAT3 position;
+        DirectX::XMFLOAT4 color;
+    };
+
+    struct DebugCameraData
+    {
+        DirectX::XMMATRIX view;
+        DirectX::XMMATRIX projection;
+    };
+
+    Microsoft::WRL::ComPtr<ID3D11VertexShader> m_debugLineVS;
+    Microsoft::WRL::ComPtr<ID3D11PixelShader> m_debugLinePS;
+    Microsoft::WRL::ComPtr<ID3D11InputLayout> m_debugLineLayout;
+    Microsoft::WRL::ComPtr<ID3D11Buffer> m_debugLineVB;
+    Microsoft::WRL::ComPtr<ID3D11Buffer> m_debugCameraCB;
+
+    UINT m_debugLineCapacity = 0;
+
+
 };
