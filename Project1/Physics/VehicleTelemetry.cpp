@@ -325,10 +325,11 @@ void VehicleTelemetry::Draw(bool *p_open, Camera *cam, CarLoader *playerModel, M
                     }
                     if (ImGui::BeginTabItem("Grip & Friction"))
                     {
-                        if (ImGui::BeginTable("GripAndFrictionTable", 6, ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg | ImGuiTableFlags_ScrollX))
+                        if (ImGui::BeginTable("GripAndFrictionTable", 7, ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg | ImGuiTableFlags_ScrollX))
                         {
                             ImGui::TableSetupColumn("Wheel", ImGuiTableColumnFlags_WidthFixed, 50.0f);
-                            ImGui::TableSetupColumn("Surface Mu");
+                            ImGui::TableSetupColumn("Lateral Mu");
+                            ImGui::TableSetupColumn("Longitudinal Mu");
                             ImGui::TableSetupColumn("Side Stiffness");
                             ImGui::TableSetupColumn("Combined Max Grip (N)");
                             ImGui::TableSetupColumn("Combined Total Force (N)");
@@ -340,7 +341,9 @@ void VehicleTelemetry::Draw(bool *p_open, Camera *cam, CarLoader *playerModel, M
                                 ImGui::TableNextColumn();
                                 ImGui::Text("%s", labels[i]);
                                 ImGui::TableNextColumn();
-                                ImGui::Text("%.2f", shownTelemetry.surfaceMu[i]);
+                                ImGui::Text("%.2f", shownTelemetry.surfaceMu[i]);                         
+                                ImGui::TableNextColumn();
+                                ImGui::Text("%.2f", g_DebugTelemetry.longitudinalMu[i]);
                                 ImGui::TableNextColumn();
                                 ImGui::Text("%.0f", shownTelemetry.tyreSideStiffness[i]);
                                 ImGui::TableNextColumn();

@@ -78,7 +78,8 @@ void FMODManager::PlayMenuClick()
 
     system->playSound(menuClick, nullptr, false, &menuClickChannel);
 
-    if (menuClickChannel) menuClickChannel->setVolume(0.1f);
+    if (menuClickChannel)
+        menuClickChannel->setVolume(1.0f);
 }
 
 void FMODManager::PlayMenuConfirm()
@@ -103,7 +104,7 @@ void FMODManager::PlayMenuConfirm()
 
     if (menuConfirmChannel)
     {
-        menuConfirmChannel->setVolume(0.1f);
+        menuConfirmChannel->setVolume(1.0f);
         menuConfirmChannel->setMute(false);
         menuConfirmChannel->setPaused(false);
     }
@@ -154,7 +155,8 @@ void FMODManager::PlayRandomTrack()
     system->createStream(m_jukeboxTracks[m_currentTrackIndex].c_str(), FMOD_2D | FMOD_DEFAULT, nullptr, &m_currentMusic);
     system->playSound(m_currentMusic, nullptr, false, &musicChannel);
 
-    if (musicChannel) musicChannel->setVolume(0.0f);
+    if (musicChannel)
+        musicChannel->setVolume(0.0f);
 }
 
 void FMODManager::StopJukebox()
@@ -216,7 +218,7 @@ void FMODManager::PlayMenuStart()
 
     if (menuStartChannel)
     {
-        menuStartChannel->setVolume(0.1f);
+        menuStartChannel->setVolume(1.0f);
         menuStartChannel->setMute(false);
         menuStartChannel->setPaused(false);
     }
@@ -231,7 +233,8 @@ void FMODManager::PlayMenuMusic()
 
     bool isPlaying = false;
 
-    if (menuMusicChannel) menuMusicChannel->isPlaying(&isPlaying);
+    if (menuMusicChannel)
+        menuMusicChannel->isPlaying(&isPlaying);
 
     if (isPlaying)
         return;
@@ -242,7 +245,7 @@ void FMODManager::PlayMenuMusic()
 
     if (menuMusicChannel)
     {
-        menuMusicChannel->setVolume(0.1f);
+        menuMusicChannel->setVolume(0.6f);
         menuMusicChannel->setMute(false);
         menuMusicChannel->setPaused(false);
     }
@@ -279,7 +282,7 @@ void FMODManager::PlayMenuCancel()
 
     if (menuCancelChannel)
     {
-        menuCancelChannel->setVolume(0.1f);
+        menuCancelChannel->setVolume(1.0f);
         menuCancelChannel->setMute(false);
         menuCancelChannel->setPaused(false);
     }
@@ -325,12 +328,18 @@ void FMODManager::EngineSounds()
     system->playSound(topFullIn, nullptr, true, &topChannel);
     system->playSound(limiterIn, nullptr, true, &limiterChannel);
 
-    if (idleChannel) idleChannel->setVolume(0.0f);
-    if (lowChannel) lowChannel->setVolume(0.0f);
-    if (midChannel) midChannel->setVolume(0.0f);
-    if (highChannel) highChannel->setVolume(0.0f);
-    if (topChannel) topChannel->setVolume(0.0f);
-    if (limiterChannel) limiterChannel->setVolume(0.0f);
+    if (idleChannel)
+        idleChannel->setVolume(0.0f);
+    if (lowChannel)
+        lowChannel->setVolume(0.0f);
+    if (midChannel)
+        midChannel->setVolume(0.0f);
+    if (highChannel)
+        highChannel->setVolume(0.0f);
+    if (topChannel)
+        topChannel->setVolume(0.0f);
+    if (limiterChannel)
+        limiterChannel->setVolume(0.0f);
 }
 
 void FMODManager::TransmissionSounds()
@@ -344,7 +353,8 @@ void FMODManager::TransmissionSounds()
     system->createSound(gearDownPath.c_str(), FMOD_DEFAULT, nullptr, &gearDown);
     system->playSound(transmission, nullptr, true, &transmissionChannel);
 
-    if (transmissionChannel) transmissionChannel->setVolume(0.0f);
+    if (transmissionChannel)
+        transmissionChannel->setVolume(0.0f);
 }
 
 void FMODManager::PlayGearUp()
@@ -353,7 +363,8 @@ void FMODManager::PlayGearUp()
         return;
 
     system->playSound(gearUp, nullptr, false, &gearUpChannel);
-    if (gearUpChannel) gearUpChannel->setVolume(0.1f);
+    if (gearUpChannel)
+        gearUpChannel->setVolume(1.0f);
 }
 
 void FMODManager::PlayGearDown()
@@ -362,7 +373,8 @@ void FMODManager::PlayGearDown()
         return;
 
     system->playSound(gearDown, nullptr, false, &gearDownChannel);
-    if (gearDownChannel) gearDownChannel->setVolume(0.1f);
+    if (gearDownChannel)
+        gearDownChannel->setVolume(1.0f);
 }
 
 void FMODManager::TyreSounds()
@@ -376,8 +388,10 @@ void FMODManager::TyreSounds()
     system->playSound(tyreRolling, nullptr, true, &tyreRollingChannel);
     system->playSound(tyreSkid, nullptr, true, &tyreSkidChannel);
 
-    if (tyreRollingChannel) tyreRollingChannel->setVolume(0.0f);
-    if (tyreSkidChannel) tyreSkidChannel->setVolume(0.0f);
+    if (tyreRollingChannel)
+        tyreRollingChannel->setVolume(0.0f);
+    if (tyreSkidChannel)
+        tyreSkidChannel->setVolume(0.0f);
 }
 
 void FMODManager::WindSounds()
@@ -387,7 +401,8 @@ void FMODManager::WindSounds()
     system->createSound(windPath.c_str(), FMOD_LOOP_NORMAL, nullptr, &wind);
     system->playSound(wind, nullptr, true, &windChannel);
 
-    if (windChannel) windChannel->setVolume(0.0f);
+    if (windChannel)
+        windChannel->setVolume(0.0f);
 }
 
 static float ClampFloat(float v, float lo, float hi)
@@ -407,16 +422,26 @@ static float Bell(float rpm, float center, float width)
 
 void FMODManager::SetVehicleAudioEnabled(bool enabled)
 {
-    if (idleChannel) idleChannel->setPaused(!enabled);
-    if (lowChannel) lowChannel->setPaused(!enabled);
-    if (midChannel) midChannel->setPaused(!enabled);
-    if (highChannel) highChannel->setPaused(!enabled);
-    if (topChannel) topChannel->setPaused(!enabled);
-    if (limiterChannel) limiterChannel->setPaused(!enabled);
-    if (transmissionChannel) transmissionChannel->setPaused(!enabled);
-    if (tyreRollingChannel) tyreRollingChannel->setPaused(!enabled);
-    if (tyreSkidChannel) tyreSkidChannel->setPaused(!enabled);
-    if (windChannel) windChannel->setPaused(!enabled);
+    if (idleChannel)
+        idleChannel->setPaused(!enabled);
+    if (lowChannel)
+        lowChannel->setPaused(!enabled);
+    if (midChannel)
+        midChannel->setPaused(!enabled);
+    if (highChannel)
+        highChannel->setPaused(!enabled);
+    if (topChannel)
+        topChannel->setPaused(!enabled);
+    if (limiterChannel)
+        limiterChannel->setPaused(!enabled);
+    if (transmissionChannel)
+        transmissionChannel->setPaused(!enabled);
+    if (tyreRollingChannel)
+        tyreRollingChannel->setPaused(!enabled);
+    if (tyreSkidChannel)
+        tyreSkidChannel->setPaused(!enabled);
+    if (windChannel)
+        windChannel->setPaused(!enabled);
 }
 
 void FMODManager::Update(EngineState state, float rpm, float throttle, float speedKmh, float avgSlipRatio, float avgSlipAngle)
@@ -439,11 +464,16 @@ void FMODManager::Update(EngineState state, float rpm, float throttle, float spe
     }
 
     // Pitch each sample around the RPM it was recorded at
-    if (idleChannel) idleChannel->setPitch(ClampFloat(rpm / m_audio.idleRPM, 0.5f, 2.0f));
-    if (lowChannel) lowChannel->setPitch(ClampFloat(rpm / m_audio.lowRPM, 0.5f, 2.0f));
-    if (midChannel) midChannel->setPitch(ClampFloat(rpm / m_audio.midRPM, 0.5f, 2.0f));
-    if (highChannel) highChannel->setPitch(ClampFloat(rpm / m_audio.highRPM, 0.5f, 2.0f));
-    if (topChannel) topChannel->setPitch(ClampFloat(rpm / m_audio.topRPM, 0.85f, 1.15f));
+    if (idleChannel)
+        idleChannel->setPitch(ClampFloat(rpm / m_audio.idleRPM, 0.5f, 2.0f));
+    if (lowChannel)
+        lowChannel->setPitch(ClampFloat(rpm / m_audio.lowRPM, 0.5f, 2.0f));
+    if (midChannel)
+        midChannel->setPitch(ClampFloat(rpm / m_audio.midRPM, 0.5f, 2.0f));
+    if (highChannel)
+        highChannel->setPitch(ClampFloat(rpm / m_audio.highRPM, 0.5f, 2.0f));
+    if (topChannel)
+        topChannel->setPitch(ClampFloat(rpm / m_audio.topRPM, 0.85f, 1.15f));
 
     // Volume blending by RPM
     float idleVol = Bell(rpm, m_audio.idleRPM, m_audio.idleWidth);
@@ -463,22 +493,22 @@ void FMODManager::Update(EngineState state, float rpm, float throttle, float spe
 
     if (tyreRollingChannel)
     {
-        tyreRollingChannel->setVolume(0.0f * speedTyreFactor);
+        tyreRollingChannel->setVolume(1.0f * speedTyreFactor);
         tyreRollingChannel->setPitch(0.75f + speedTyreFactor * 0.5f);
     }
 
     if (tyreSkidChannel)
     {
-        tyreSkidChannel->setVolume(0.4f * slipAmount);
+        tyreSkidChannel->setVolume(1.0f * slipAmount);
         tyreSkidChannel->setPitch(0.9f + speedTyreFactor * 0.3f);
     }
 
     if (windChannel)
     {
-        float windVolume = 0.8f * speedWindFactor * speedWindFactor;
+        float windVolume = 0.3f * speedWindFactor * speedWindFactor;
         float windPitch = 0.75f + speedWindFactor * 0.65f;
 
-        windChannel->setVolume(0.0f * windVolume);
+        windChannel->setVolume(windVolume);
         windChannel->setPitch(windPitch);
     }
 
@@ -488,32 +518,39 @@ void FMODManager::Update(EngineState state, float rpm, float throttle, float spe
     bool shiftUpPressed = Input::GetCurrentInputs().shiftUp && !lastShiftUp;
     bool shiftDownPressed = Input::GetCurrentInputs().shiftDown && !lastShiftDown;
 
-    if (shiftUpPressed) PlayGearUp();
-    if (shiftDownPressed) PlayGearDown();
+    if (shiftUpPressed)
+        PlayGearUp();
+    if (shiftDownPressed)
+        PlayGearDown();
 
     lastShiftUp = Input::GetCurrentInputs().shiftUp;
     lastShiftDown = Input::GetCurrentInputs().shiftDown;
 
     float onAmount = 1.0f;
 
-    if (idleChannel) idleChannel->setVolume(0.0f * idleVol);
-    if (lowChannel) lowChannel->setVolume(0.00f * lowVol * onAmount);
-    if (midChannel) midChannel->setVolume(0.00f * midVol * onAmount);
-    if (highChannel) highChannel->setVolume(0.00f * highVol * onAmount);
-    if (topChannel) topChannel->setVolume(0.00f * topVol * onAmount);
+    if (idleChannel)
+        idleChannel->setVolume(0.35f * idleVol);
+    if (lowChannel)
+        lowChannel->setVolume(0.60f * lowVol * onAmount);
+    if (midChannel)
+        midChannel->setVolume(0.70f * midVol * onAmount);
+    if (highChannel)
+        highChannel->setVolume(0.80f * highVol * onAmount);
 
     if (limiterChannel)
     {
         limiterChannel->setPitch(1.0f);
-        limiterChannel->setVolume(0.0f * limiterAmount);
+        limiterChannel->setVolume(1.5f * limiterAmount);
     }
 
     if (transmissionChannel)
     {
-        transmissionChannel->setVolume(0.00f * transVolume);
+        transmissionChannel->setVolume(transVolume);
         transmissionChannel->setPitch(transPitch);
     }
 
+    if (topChannel)
+        topChannel->setVolume(topVol);
 
     system->update();
 }
@@ -592,18 +629,30 @@ void FMODManager::ShutdownAudio()
         wind = nullptr;
     }
 
-    if (idleChannel) idleChannel = nullptr;        
-    if (lowChannel)  lowChannel = nullptr;
-    if (midChannel)  midChannel = nullptr;
-    if (highChannel) highChannel = nullptr;
-    if (topChannel)  topChannel = nullptr;
-    if (limiterChannel) limiterChannel = nullptr;
-    if (transmissionChannel) transmissionChannel = nullptr;
-    if (gearUpChannel)  gearUpChannel = nullptr;
-    if (gearDownChannel) gearDownChannel = nullptr;
-    if (tyreRollingChannel) tyreRollingChannel = nullptr;
-    if (tyreSkidChannel) tyreSkidChannel = nullptr;
-    if (windChannel) windChannel = nullptr; 
+    if (idleChannel)
+        idleChannel = nullptr;
+    if (lowChannel)
+        lowChannel = nullptr;
+    if (midChannel)
+        midChannel = nullptr;
+    if (highChannel)
+        highChannel = nullptr;
+    if (topChannel)
+        topChannel = nullptr;
+    if (limiterChannel)
+        limiterChannel = nullptr;
+    if (transmissionChannel)
+        transmissionChannel = nullptr;
+    if (gearUpChannel)
+        gearUpChannel = nullptr;
+    if (gearDownChannel)
+        gearDownChannel = nullptr;
+    if (tyreRollingChannel)
+        tyreRollingChannel = nullptr;
+    if (tyreSkidChannel)
+        tyreSkidChannel = nullptr;
+    if (windChannel)
+        windChannel = nullptr;
 
     if (system)
     {

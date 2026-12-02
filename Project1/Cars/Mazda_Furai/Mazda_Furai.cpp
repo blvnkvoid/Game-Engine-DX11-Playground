@@ -94,9 +94,7 @@ VehicleDefinition Furai::CreateDefinition()
     // ---------------------------------------------------------
     car.brakeBiasFront = 0.58f;
     car.brakeBiasRear = 0.42f;
-    car.brakeTorqueStrength = 4300.0f;
-    car.brakeForceStrength = 6200.0f;
-
+    car.brakeTorqueStrength = 11000.0f;
     // ---------------------------------------------------------
     // 8. Suspension
     // ---------------------------------------------------------

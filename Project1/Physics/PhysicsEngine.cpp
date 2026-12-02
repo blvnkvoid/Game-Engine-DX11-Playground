@@ -450,7 +450,7 @@ void PhysicsEngine::StepPhysics(float fixedDt, SharedVehicleInputs inputs)
     {
         btVector3 localOff = m_handling->GetWheelLocalOffset(i);
         float raycastOffsetUp = 1.0f;
-        float restLength = 0.7f;
+        float restLength = m_vehicle.suspensionRestLength;
         float droopExtension = 0.1f;
 
         btVector3 rayStart = tr * (localOff + btVector3(0.0f, raycastOffsetUp, 0.0f));
@@ -710,8 +710,19 @@ void PhysicsEngine::StepPhysics(float fixedDt, SharedVehicleInputs inputs)
         btVector3 dragForce = -velocity.normalized() * dragMagnitude;
         m_carBody->applyCentralForce(dragForce);
         g_DebugTelemetry.dragMagnitude = dragMagnitude;
-        float frontDownforce = dynamicPressure * m_vehicle.frontDownforceCoeff;
-        float rearDownforce = dynamicPressure * m_vehicle.rearDownforceCoeff;
+        constexpr float referenceRideHeight = 0.70f;
+        constexpr float rideHeightSensitivity = 0.75f;
+
+        float rideHeightDelta =
+            referenceRideHeight - m_vehicle.suspensionRestLength;
+
+        float aeroEfficiency = std::clamp(
+            1.0f + rideHeightDelta * rideHeightSensitivity,
+            0.50f, 1.25f);
+
+        float frontDownforce = dynamicPressure * m_vehicle.frontDownforceCoeff * aeroEfficiency;
+        float rearDownforce =  dynamicPressure * m_vehicle.rearDownforceCoeff * aeroEfficiency;
+
         btVector3 downDir = tr.getBasis().getColumn(1) * -1.0f;
         btVector3 frontPos = tr.getBasis() * btVector3(0, 0, 2.35f);
         btVector3 rearPos = tr.getBasis() * btVector3(0, 0, -1.60f);

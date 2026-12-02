@@ -28,6 +28,10 @@ VehicleDefinition Civic::CreateDefinition()
     car.wheelOffsets[3] = btVector3(car.Offset_X, -(car.Offset_Y), -(car.Offset_Z_Back));
 
 
+    car.understeerModifier = 0.0f;
+    car.frontGripModifier = 0.95f;
+    car.rearGripModifier = 0.94f;
+
     // ---------------------------------------------------------
     // 2. Aero
     // ---------------------------------------------------------
@@ -96,8 +100,7 @@ VehicleDefinition Civic::CreateDefinition()
     // ---------------------------------------------------------
     car.brakeBiasFront = 0.68f;
     car.brakeBiasRear = 0.32f;
-    car.brakeTorqueStrength = 2600.0f;
-    car.brakeForceStrength = 3900.0f;
+    car.brakeTorqueStrength = 2800.0f;
 
     // ---------------------------------------------------------
     // 8. Suspension

@@ -58,8 +58,13 @@ void Handling::SetVehicleDefinition(
     m_vehicle.rearTyres.stiffness *=
         1.0f - stiffnessBias * m_vehicle.frontTorqueDistribution;
 
-    m_vehicle.frontTyres.frictionCoeff *=
-        1.0f - frontCompound.lateralBalanceBias;
+    m_vehicle.frontTyres.frictionCoeff = m_vehicle.frontTyres.frictionCoeff * m_vehicle.frontGripModifier * (1.0f - frontCompound.lateralBalanceBias * m_vehicle.understeerModifier);
+
+    //m_vehicle.frontTyres.longitudinalfrictionCoeff = m_vehicle.frontTyres.longitudinalfrictionCoeff * m_vehicle.frontGripModifier;
+
+    m_vehicle.rearTyres.frictionCoeff = m_vehicle.rearTyres.frictionCoeff * m_vehicle.rearGripModifier;
+
+    //m_vehicle.rearTyres.longitudinalfrictionCoeff = m_vehicle.rearTyres.longitudinalfrictionCoeff * m_vehicle.rearGripModifier;
 
     for (int i = 0; i < 4; i++)
     {
@@ -68,14 +73,18 @@ void Handling::SetVehicleDefinition(
         if (i < 2)
         {
             m_tyres[i].SetTyreDefinition(m_vehicle.frontTyres);
-            m_wheels[i].wheelInertia = m_vehicle.frontTyres.frontWheelInertia;
+            m_wheels[i].wheelInertia = m_vehicle.frontTyres.frontWheelInertia;                                  
         }
         else
         {
             m_tyres[i].SetTyreDefinition(m_vehicle.rearTyres);
             m_wheels[i].wheelInertia = m_vehicle.rearTyres.rearWheelInertia;
         }
+
+        
     }
+
+    
 }
 void Handling::ProcessSuspensionData(int wheelIdx, WheelRayHit hitData)
 {
@@ -160,6 +169,16 @@ SuspensionResults Handling::CalculateSuspension(float deltaTime)
         float vel = m_wheels[i].suspensionRelativeVelocity;
         float absVel = abs(vel);
         float springRate = front ? m_vehicle.suspension.frontSpringRate : m_vehicle.suspension.rearSpringRate;
+
+        constexpr float referenceRideHeight = 0.70f;
+
+        float rideHeightStiffness = clamp(
+            referenceRideHeight / max(m_vehicle.suspensionRestLength, 0.01f),
+            0.50f, 2.00f);
+
+        springRate *= rideHeightStiffness;
+
+
         constexpr float springProgression = 0.25f;
         constexpr float referenceCompression = 0.50f;
 
@@ -197,7 +216,7 @@ SuspensionResults Handling::CalculateSuspension(float deltaTime)
         float dampingForce =
             vel * currentDamping *
             m_vehicle.suspension.dampingScale *
-            progressiveDampingScale;
+            progressiveDampingScale * sqrtf(rideHeightStiffness);
 
         float arbForce = 0.0f;
 
@@ -266,6 +285,29 @@ PhysicsAdvice Handling::CalculateFriction(float steeringInput, const btTransform
     float highSpeedAngle = m_vehicle.highSpeedSteerAngle;
     float speedNormalization = clamp(speedKMH / 250.0f, 0.0f, 1.0f);
     float currentMaxSteer = lowSpeedAngle + (speedNormalization * (highSpeedAngle - lowSpeedAngle));
+
+    constexpr float lowSpeedSteerBoost = 0.33f;
+    constexpr float lowSpeedSteerThreshold = 120.0f;
+
+    constexpr float highSpeedSteerLimit = 0.10f;
+    constexpr float highSpeedSteerStart = 200.0f;
+    constexpr float highSpeedSteerThreshold = 300.0f;
+
+    float lowSpeedFactor =
+        1.0f - clamp(
+                   speedKMH / lowSpeedSteerThreshold,
+                   0.0f, 1.0f);    
+    
+    float highSpeedFactor = clamp(
+        (speedKMH - highSpeedSteerStart) /
+            (highSpeedSteerThreshold - highSpeedSteerStart),
+        0.0f, 1.0f);
+
+    currentMaxSteer += lowSpeedSteerBoost * lowSpeedFactor;
+
+    currentMaxSteer *= 1.0f - highSpeedSteerLimit * highSpeedFactor;
+
+
     float speedFactor = clamp(speedKMH / 180.0f, 0.0f, 1.0f);
     float steerInSpeed = 7.0f - speedFactor * 1.5f;
     float returnSpeed = 7.0f - speedFactor * 1.5f;
@@ -303,8 +345,21 @@ PhysicsAdvice Handling::CalculateFriction(float steeringInput, const btTransform
     float staticRearLoad = m_vehicle.mass * 9.81f * rearWeightDistribution * 0.5f;
     constexpr float airDensity = 1.225f;
     float dynamicPressure = 0.5f * airDensity * speed * speed;
-    float frontDownforce = dynamicPressure * m_vehicle.frontDownforceCoeff;
-    float rearDownforce = dynamicPressure * m_vehicle.rearDownforceCoeff;
+    constexpr float referenceRideHeight = 0.70f;
+    constexpr float rideHeightSensitivity = 0.75f;
+
+    float rideHeightDelta =
+        referenceRideHeight - m_vehicle.suspensionRestLength;
+
+    float aeroEfficiency = clamp(
+        1.0f + rideHeightDelta * rideHeightSensitivity,
+        0.50f, 1.25f);
+
+    float frontDownforce =
+        dynamicPressure * m_vehicle.frontDownforceCoeff * aeroEfficiency;
+
+    float rearDownforce =
+        dynamicPressure * m_vehicle.rearDownforceCoeff * aeroEfficiency;
     float frontAeroPerWheel = frontDownforce * 0.5f;
     float rearAeroPerWheel = rearDownforce * 0.5f;
 
@@ -337,7 +392,7 @@ PhysicsAdvice Handling::CalculateFriction(float steeringInput, const btTransform
         if (i < 2)
         {
             float ack = (steeringValue > 0) ? (i == 1 ? 1.12f : 0.92f) : (i == 0 ? 1.12f : 0.92f);
-            steeringAngle = steeringValue * ack;
+            steeringAngle = steeringValue * ack;            
         }
 
         float localSideVel = m_wheels[i].localVelocity.x();
@@ -581,6 +636,10 @@ PhysicsAdvice Handling::CalculateDrivingForces(float throttle, float brake, cons
 
         m_wheels[i].brakeTorque = brakeTorque * wheelDir;
 
+        m_wheels[i].tireReactionTorque = m_wheels[i].isGrounded
+                                             ? m_tyres[i].GetLongitudinalForce() * wheelRadius
+                                             : 0.0f;
+
         float netTorque = m_wheels[i].driveTorque - m_wheels[i].brakeTorque - m_wheels[i].tireReactionTorque;
         float driveTorque = m_wheels[i].driveTorque;
         float tireReactionTorque = m_wheels[i].tireReactionTorque;
@@ -640,7 +699,7 @@ PhysicsAdvice Handling::CalculateDrivingForces(float throttle, float brake, cons
         float drivingForce = m_tyres[i].GetLongitudinalForce();
         float totalForce = drivingForce;
 
-        m_wheels[i].tireReactionTorque = drivingForce * wheelRadius;
+        
         m_wheels[i].longitudinalForce = totalForce;
 
         advice.friction[i].force = carForward * totalForce;
@@ -657,21 +716,8 @@ PhysicsAdvice Handling::CalculateDrivingForces(float throttle, float brake, cons
     return advice;
 }
 
-void Handling::ApplyYawDamping()
-{
-    btTransform tr;
-    m_carBody->getMotionState()->getWorldTransform(tr);
-    btVector3 carUp = tr.getBasis().getColumn(1);
-    btVector3 angVel = m_carBody->getAngularVelocity();
-    float yawRate = angVel.dot(carUp);
-    float dampingTorque = -yawRate * m_vehicle.yawDamping;
-    m_carBody->applyTorque(carUp * dampingTorque);
-}
-
 PhysicsAdvice Handling::CombinedForces(float steeringInput, const btTransform &tr, float currentSpeed, float carMass, float throttle, float brake, float deltaTime)
 {
-    //ApplyYawDamping();
-
     PhysicsAdvice lateralAdvice = CalculateFriction(steeringInput, tr, currentSpeed, carMass, throttle, brake, deltaTime);
     PhysicsAdvice driveAdvice = CalculateDrivingForces(throttle, brake, tr, currentSpeed, deltaTime);
     PhysicsAdvice combinedAdvice = {};

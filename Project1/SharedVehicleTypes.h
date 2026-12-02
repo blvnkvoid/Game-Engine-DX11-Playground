@@ -147,6 +147,8 @@ struct TelemetryData {
     float tyreFreeLateralForce[4] = {}; // N, pre-combined-slip
     int tyreCompoundId[4] = {};         // TyreCompound enum integer
     int tyreCurveValid[4] = {};         // 1 when tyre contact was evaluated
+
+    float longitudinalMu[4] = {};
 };
 
 extern TelemetryData g_DebugTelemetry;
@@ -255,6 +257,7 @@ enum class TyreCompound
 struct TyreDefinition
 {
     float frictionCoeff = 0.0f;
+    float longitudinalfrictionCoeff = 0.0f;
     float stiffness = 0.0f;
     float loadSmoothing = 0.0f;
     float lateralRelaxationRate = 0.0f;
@@ -397,6 +400,9 @@ struct VehicleDefinition
 
     float tyreLateralForceRateLimit = 0.0f;
 
+    float frontGripModifier = 1.0f;
+    float rearGripModifier = 1.0f;
+    float understeerModifier = 1.0f;
 
     EngineDefinition engine;
     GearboxDefinition gearbox;

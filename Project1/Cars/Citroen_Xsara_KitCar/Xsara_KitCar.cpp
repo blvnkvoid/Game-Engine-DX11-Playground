@@ -94,9 +94,7 @@ VehicleDefinition Xsara::CreateDefinition()
     // ---------------------------------------------------------
     car.brakeBiasFront = 0.66f;
     car.brakeBiasRear = 0.34f;
-    car.brakeTorqueStrength = 3400.0f;
-    car.brakeForceStrength = 4800.0f;
-
+    car.brakeTorqueStrength = 8000.0f;
     // ---------------------------------------------------------
     // 8. Suspension
     // ---------------------------------------------------------

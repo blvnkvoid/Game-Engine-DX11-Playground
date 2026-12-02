@@ -96,8 +96,8 @@ VehicleDefinition Copen::CreateDefinition()
     // ---------------------------------------------------------
     car.brakeBiasFront = 0.68f;
     car.brakeBiasRear = 0.32f;
-    car.brakeTorqueStrength = 2100.0f;
-    car.brakeForceStrength = 3200.0f;
+    car.brakeTorqueStrength = 3500.0f;
+    
 
     // ---------------------------------------------------------
     // 8. Suspension

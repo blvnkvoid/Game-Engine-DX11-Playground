@@ -9,10 +9,6 @@
       <UniqueIdentifier>{93995380-89BD-4b04-88EB-625FBE52EBFB}</UniqueIdentifier>
       <Extensions>h;hh;hpp;hxx;h++;hm;inl;inc;ipp;xsd</Extensions>
     </Filter>
-    <Filter Include="Resource Files">
-      <UniqueIdentifier>{67DA6AB6-F800-4c08-8B7A-83BB121AAD01}</UniqueIdentifier>
-      <Extensions>rc;ico;cur;bmp;dlg;rc2;rct;bin;rgs;gif;jpg;jpeg;jpe;resx;tiff;tif;png;wav;mfcribbon-ms</Extensions>
-    </Filter>
     <Filter Include="Source Files\Cars">
       <UniqueIdentifier>{a21b3239-c699-41af-8e6a-61a2985a54d1}</UniqueIdentifier>
     </Filter>
@@ -54,6 +50,10 @@
     </Filter>
     <Filter Include="Source Files\Physics">
       <UniqueIdentifier>{649d45d5-3e0b-4020-9881-0d9eff444487}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source Files\Resource Files">
+      <UniqueIdentifier>{67DA6AB6-F800-4c08-8B7A-83BB121AAD01}</UniqueIdentifier>
+      <Extensions>rc;ico;cur;bmp;dlg;rc2;rct;bin;rgs;gif;jpg;jpeg;jpe;resx;tiff;tif;png;wav;mfcribbon-ms</Extensions>
     </Filter>
   </ItemGroup>
   <ItemGroup>
@@ -266,6 +266,9 @@
     </ClCompile>
     <ClCompile Include="Physics\PlanarCollision.cpp">
       <Filter>Source Files\Physics</Filter>
+    </ClCompile>
+    <ClCompile Include="Cars\Honda_S2000\Honda_S2000.cpp">
+      <Filter>Source Files\Cars</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
@@ -514,6 +517,9 @@
     </ClInclude>
     <ClInclude Include="Physics\PlanarCollision.h">
       <Filter>Source Files\Physics</Filter>
+    </ClInclude>
+    <ClInclude Include="Cars\Honda_S2000\Honda_S2000.h">
+      <Filter>Source Files\Cars</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

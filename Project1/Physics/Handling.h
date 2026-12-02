@@ -31,7 +31,6 @@ class Handling
     void SetVehicleDefinition(const VehicleDefinition &definition);
     void ApplyRearLimitedSlipDifferential(float &rearLeftTorque, float &rearRightTorque, float deltaTime);
     void ApplyFrontLimitedSlipDifferential(float &frontLeftTorque, float &frontRightTorque, float deltaTime);
-    void ApplyYawDamping();
 
   private:
     float m_yawStabilityStrength = 1000.0f; // Nm/rad

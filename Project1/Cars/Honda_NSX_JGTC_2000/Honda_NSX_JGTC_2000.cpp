@@ -92,8 +92,8 @@ VehicleDefinition NSX_JGTC2000::CreateDefinition()
     // ---------------------------------------------------------
     car.brakeBiasFront = 0.55f;
     car.brakeBiasRear = 0.45f;
-    car.brakeTorqueStrength = 5000.0f;
-    car.brakeForceStrength = 7000.0f;
+    car.brakeTorqueStrength = 9500.0f;
+    
 
     // ---------------------------------------------------------
     // 8. Suspension

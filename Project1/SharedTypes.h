@@ -159,7 +159,8 @@ enum class VehicleSelection {
     COPEN,
     JGTCSUPRA2000,
     JGTCNSX2000,
-    SLS_PACECAR
+    SLS_PACECAR,
+    S2000
 };
 
 enum MaterialType

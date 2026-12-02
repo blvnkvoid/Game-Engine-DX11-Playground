@@ -29,6 +29,11 @@ VehicleDefinition Mx5::CreateDefinition()
     car.wheelOffsets[2] = btVector3(-car.Offset_X, -car.Offset_Y, -car.Offset_Z_Back);
     car.wheelOffsets[3] = btVector3( car.Offset_X, -car.Offset_Y, -car.Offset_Z_Back);
 
+
+    car.understeerModifier = 0.25f;
+    //car.frontGripModifier = ? ;
+    //car.rearGripModifier = ? ;
+
     // ---------------------------------------------------------
     // 2. Aero - approximate coefficients for the current model
     // ---------------------------------------------------------
@@ -103,8 +108,8 @@ VehicleDefinition Mx5::CreateDefinition()
     // ---------------------------------------------------------
     car.brakeBiasFront = 0.60f;
     car.brakeBiasRear = 0.40f;
-    car.brakeTorqueStrength = 2600.0f;
-    car.brakeForceStrength = 3600.0f;
+    car.brakeTorqueStrength = 7500.0f;
+    
 
     // ---------------------------------------------------------
     // 8. Suspension - retain stable baseline pending track tests

@@ -576,6 +576,19 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
 
             {
                 //ZoneScopedN("Audio");
+
+                g_DebugTelemetry.avgSlipRatio = 0.0f;
+                g_DebugTelemetry.avgSlipAngle = 0.0f;
+
+                for (int i = 0; i < 4; i++)
+                {
+                    g_DebugTelemetry.avgSlipRatio = (std::max)(g_DebugTelemetry.avgSlipRatio,
+                                                               std::fabs(g_DebugTelemetry.slipRatio[i]));
+
+                    g_DebugTelemetry.avgSlipAngle = (std::max)(g_DebugTelemetry.avgSlipAngle,
+                                                               std::fabs(g_DebugTelemetry.tyreSlipAngle[i]));
+                }
+
                 audio.Update(menu.g_CurrentState, g_DebugTelemetry.rpm, g_DebugTelemetry.throttle, g_DebugTelemetry.speed, g_DebugTelemetry.avgSlipRatio, g_DebugTelemetry.avgSlipAngle);
             }
 

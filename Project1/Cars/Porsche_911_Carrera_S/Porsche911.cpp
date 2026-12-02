@@ -93,8 +93,8 @@ VehicleDefinition Porsche911::CreateDefinition()
     // ---------------------------------------------------------
     car.brakeBiasFront = 0.57f;
     car.brakeBiasRear = 0.43f;
-    car.brakeTorqueStrength = 3500.0f;
-    car.brakeForceStrength = 5000.0f;
+    car.brakeTorqueStrength = 7000.0f;
+    
 
     // ---------------------------------------------------------
     // 8. Suspension

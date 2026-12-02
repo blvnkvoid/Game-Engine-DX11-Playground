@@ -97,8 +97,7 @@ VehicleDefinition NSX_GT500::CreateDefinition()
     // ---------------------------------------------------------
     car.brakeBiasFront = 0.60f;
     car.brakeBiasRear = 0.40f;
-    car.brakeTorqueStrength = 5000.0f;
-    car.brakeForceStrength = 7000.0f;
+    car.brakeTorqueStrength = 10000.0f;
 
     // ---------------------------------------------------------
     // 8. Suspension

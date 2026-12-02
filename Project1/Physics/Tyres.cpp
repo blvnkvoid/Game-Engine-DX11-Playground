@@ -230,8 +230,8 @@ float freeLongitudinal =
             blend = t;
         }
     }
-    //const float targetLateral = freeLateral * coupledScale;
-    const float targetLateral = freeLateral;
+    const float targetLateral = freeLateral * coupledScale;
+    //const float targetLateral = freeLateral;
     const float targetLongitudinal = freeLongitudinal * coupledScale;
 
 
@@ -304,6 +304,12 @@ float freeLongitudinal =
     if (outputUtilization > 1.0f)
     {
         outputScale = 1.0f / outputUtilization;
+
+        // #DecombinedSlip™
+        // longitudinalForce *= outputScale;
+
+        // Combined slip
+        lateralForce *= outputScale;
         longitudinalForce *= outputScale;
     }
 

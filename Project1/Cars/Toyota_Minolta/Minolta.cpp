@@ -26,6 +26,11 @@ car.wheelOffsets[1] = btVector3(car.Offset_X, -(car.Offset_Y), car.Offset_Z_Fron
 car.wheelOffsets[2] = btVector3(-(car.Offset_X), -(car.Offset_Y), -(car.Offset_Z_Back));
 car.wheelOffsets[3] = btVector3(car.Offset_X, -(car.Offset_Y), -(car.Offset_Z_Back));
 
+
+car.frontGripModifier = 1.00f;
+car.rearGripModifier = 1.06f;
+car.understeerModifier = 0.25f;
+
 // ---------------------------------------------------------
 // 2. Aero
 // ---------------------------------------------------------
@@ -83,7 +88,6 @@ car.diffMaxLoadBiasTorque = 450.0f;// from 600
 // ---------------------------------------------------------
 // 6. Steering / response
 // ---------------------------------------------------------
-//car.lowSpeedSteerAngle = 0.38f;
 car.lowSpeedSteerAngle = 0.20f;
 car.highSpeedSteerAngle = 0.12f;
 
@@ -96,13 +100,13 @@ car.loadTransferStrength = 0.85f;
 // ---------------------------------------------------------
 car.brakeBiasFront = 0.51f;
 car.brakeBiasRear = 0.49f;
-car.brakeTorqueStrength = 6200.0f;
-car.brakeForceStrength = 9000.0f;
+car.brakeTorqueStrength = 9000.0f;
+
 
 // ---------------------------------------------------------
 // 8. Suspension
 // ---------------------------------------------------------
-car.suspensionRestLength = 0.60f;
+car.suspensionRestLength = 0.40f;
 
 car.frontARBStiffness = 19000.0f;
 car.rearARBStiffness = 19000.0f;
@@ -147,6 +151,12 @@ car.rearTyres.camberGripStrength = 0.06f;
 car.rearTyres.CamberGain = -10.0f;
 car.rearTyres.wheelRadius = 0.345f;
 car.rearTyres.rearWheelInertia = 2.05f; 
+
+
+
+// ---------------------------------------------------------
+// 10. Audio
+// ---------------------------------------------------------
 
     car.audio.basePath = "C:\\Users\\Void\\Documents\\GitHub\\Game-Engine-DX11-Playground\\Project1\\Cars\\Toyota_Minolta\\sounds\\";
 

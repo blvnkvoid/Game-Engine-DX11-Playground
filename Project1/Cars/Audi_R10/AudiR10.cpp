@@ -94,8 +94,7 @@ VehicleDefinition R10::CreateDefinition()
     // ---------------------------------------------------------
     car.brakeBiasFront = 0.59f;
     car.brakeBiasRear = 0.41f;
-    car.brakeTorqueStrength = 5200.0f;
-    car.brakeForceStrength = 7600.0f;
+    car.brakeTorqueStrength = 12000.0f;
 
     // ---------------------------------------------------------
     // 8. Suspension

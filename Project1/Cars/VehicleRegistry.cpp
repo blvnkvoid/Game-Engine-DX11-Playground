@@ -15,6 +15,7 @@
 #include "../Cars/Toyota_Supra_JGTC_2000/Toyota_Supra_JGTC_2000.h"
 #include "../Cars/Honda_NSX_JGTC_2000/Honda_NSX_JGTC_2000.h"
 #include "../Cars/Mercedes_SLS_PACE_CAR/SLS_Pacecar.h"
+#include "../Cars/Honda_S2000/Honda_S2000.h"
 
 static const std::vector<VehicleRegistryEntry> vehicleTable =
     {
@@ -31,6 +32,7 @@ static const std::vector<VehicleRegistryEntry> vehicleTable =
         {VehicleSelection::JGTCSUPRA2000, "Cars/Toyota_Supra_JGTC_2000/", "JGTCSUPRA2000", "Toyota Castrol Supra JGTC '00"},
         {VehicleSelection::JGTCNSX2000, "Cars/Honda_NSX_JGTC_2000/", "JGTCNSX2000", "Honda Raybrig NSX JGTC '00"},
         {VehicleSelection::SLS_PACECAR, "Cars/Mercedes_SLS_PACE_CAR/", "SLS_Pacecar", "Mercedes-Benz SLS Pace Car '11"},
+        {VehicleSelection::S2000, "Cars/Honda_S2000/", "Honda_S2000", "Honda S2000 '04"},
         {VehicleSelection::MINOLTA, "Cars/Toyota_Minolta/", "Minolta", "Toyota Minolta 88C-V '89"}};
 
 const std::vector<VehicleRegistryEntry> &VehicleRegistry::GetVehicleTable()
@@ -111,7 +113,9 @@ VehicleDefinition VehicleRegistry::CreateDefinition(VehicleSelection selection)
     case VehicleSelection::JGTCSUPRA2000:
         return SUPRA_JGTC2000::CreateDefinition();
     case VehicleSelection::JGTCNSX2000:
-        return NSX_JGTC2000::CreateDefinition();
+        return NSX_JGTC2000::CreateDefinition();    
+    case VehicleSelection::S2000:
+        return S2000::CreateDefinition();
     }
 
     return Civic::CreateDefinition();
@@ -148,7 +152,9 @@ CameraDefinition VehicleRegistry::CreateCameraDefinition(VehicleSelection select
     case VehicleSelection::JGTCNSX2000:
         return NSX_JGTC2000::CreateCameraDefinition();
     case VehicleSelection::SLS_PACECAR:
-        return SLS_Pacecar::CreateCameraDefinition();
+        return SLS_Pacecar::CreateCameraDefinition();    
+    case VehicleSelection::S2000:
+        return S2000::CreateCameraDefinition();
     }
 
     return Civic::CreateCameraDefinition();

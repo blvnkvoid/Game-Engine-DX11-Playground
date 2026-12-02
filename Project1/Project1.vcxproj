@@ -163,6 +163,7 @@
     <ClCompile Include="Cars\Honda_Civic_EG6\Civic.cpp" />
     <ClCompile Include="Cars\Honda_NSX_Concept-GT_GT-500_2016\Honda_NSX_Concept-GT_GT-500_2016.cpp" />
     <ClCompile Include="Cars\Honda_NSX_JGTC_2000\Honda_NSX_JGTC_2000.cpp" />
+    <ClCompile Include="Cars\Honda_S2000\Honda_S2000.cpp" />
     <ClCompile Include="Cars\Mazda_Furai\Mazda_Furai.cpp" />
     <ClCompile Include="Cars\Mazda_MX5\Mazda_MX5.cpp" />
     <ClCompile Include="Cars\Mercedes_SLS_PACE_CAR\SLS_Pacecar.cpp" />
@@ -235,6 +236,7 @@
     <ClInclude Include="Cars\Honda_Civic_EG6\Civic.h" />
     <ClInclude Include="Cars\Honda_NSX_Concept-GT_GT-500_2016\Honda_NSX_Concept-GT_GT-500_2016.h" />
     <ClInclude Include="Cars\Honda_NSX_JGTC_2000\Honda_NSX_JGTC_2000.h" />
+    <ClInclude Include="Cars\Honda_S2000\Honda_S2000.h" />
     <ClInclude Include="Cars\Mazda_Furai\Mazda_Furai.h" />
     <ClInclude Include="Cars\Mazda_MX5\Mazda_MX5.h" />
     <ClInclude Include="Cars\Mercedes_SLS_PACE_CAR\SLS_Pacecar.h" />
