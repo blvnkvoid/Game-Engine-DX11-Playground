@@ -12,6 +12,7 @@
 #include <Windows.h>
 #include <cstdio>
 #include "../Cars/TyreCompounds.h"
+#include <cmath>
 
 #define LERP(a, b, t) (a + t * (b - a))
 #define clamp(val, low, high) ((val) < (low) ? (low) : ((val) > (high) ? (high) : (val)))
@@ -33,6 +34,10 @@ bool Handling::CheckResetRequested()
             m_wheels[i].suspensionForce = 0.0f;
             m_wheels[i].isGrounded = false;
         }
+
+        m_previousBodySlipAngle = 0.0f;
+        m_bodySlipGrowthRate = 0.0f;
+        m_bodySlipHistoryValid = false;
     }
     return request;
 }
@@ -60,11 +65,11 @@ void Handling::SetVehicleDefinition(
 
     m_vehicle.frontTyres.frictionCoeff = m_vehicle.frontTyres.frictionCoeff * m_vehicle.frontGripModifier * (1.0f - frontCompound.lateralBalanceBias * m_vehicle.understeerModifier);
 
-    //m_vehicle.frontTyres.longitudinalfrictionCoeff = m_vehicle.frontTyres.longitudinalfrictionCoeff * m_vehicle.frontGripModifier;
+    m_vehicle.frontTyres.longitudinalfrictionCoeff = m_vehicle.frontTyres.longitudinalfrictionCoeff * m_vehicle.frontGripModifier;
 
     m_vehicle.rearTyres.frictionCoeff = m_vehicle.rearTyres.frictionCoeff * m_vehicle.rearGripModifier;
 
-    //m_vehicle.rearTyres.longitudinalfrictionCoeff = m_vehicle.rearTyres.longitudinalfrictionCoeff * m_vehicle.rearGripModifier;
+    m_vehicle.rearTyres.longitudinalfrictionCoeff = m_vehicle.rearTyres.longitudinalfrictionCoeff * m_vehicle.rearGripModifier;
 
     for (int i = 0; i < 4; i++)
     {
@@ -84,6 +89,9 @@ void Handling::SetVehicleDefinition(
         
     }
 
+    m_previousBodySlipAngle = 0.0f;
+    m_bodySlipGrowthRate = 0.0f;
+    m_bodySlipHistoryValid = false;
     
 }
 void Handling::ProcessSuspensionData(int wheelIdx, WheelRayHit hitData)
@@ -339,6 +347,44 @@ PhysicsAdvice Handling::CalculateFriction(float steeringInput, const btTransform
         bodySlipAngle = atan2(bodySideVel, abs(bodyForwardVel));
     }
 
+    // Body Slip Dynamics 1.0
+    constexpr float bodySlipResponseRate = 15.0f;
+    constexpr float minimumBodySlipSpeed = 3.0f;
+
+    float planarSpeed = std::hypot(bodyForwardVel, bodySideVel);
+
+    if (planarSpeed > minimumBodySlipSpeed &&
+        std::fabs(bodyForwardVel) > 0.5f &&
+        deltaTime > 0.0f)
+    {
+        if (m_bodySlipHistoryValid)
+        {
+            float rawGrowthRate =
+                (std::fabs(bodySlipAngle) -
+                 std::fabs(m_previousBodySlipAngle)) /
+                deltaTime;
+
+            float growthAlpha =
+                1.0f - std::exp(-bodySlipResponseRate * deltaTime);
+
+            m_bodySlipGrowthRate +=
+                (rawGrowthRate - m_bodySlipGrowthRate) * growthAlpha;
+        }
+        else
+        {
+            m_bodySlipGrowthRate = 0.0f;
+            m_bodySlipHistoryValid = true;
+        }
+
+        m_previousBodySlipAngle = bodySlipAngle;
+    }
+    else
+    {
+        m_previousBodySlipAngle = 0.0f;
+        m_bodySlipGrowthRate = 0.0f;
+        m_bodySlipHistoryValid = false;
+    }
+
     float speed = worldVel.length();
     float rearWeightDistribution = 1.0f - m_vehicle.frontWeightDistribution;
     float staticFrontLoad = m_vehicle.mass * 9.81f * m_vehicle.frontWeightDistribution * 0.5f;
@@ -366,6 +412,28 @@ PhysicsAdvice Handling::CalculateFriction(float steeringInput, const btTransform
     float loadResponseRate = m_vehicle.loadResponseRate;
     float loadAlpha = 1.0f - exp(-loadResponseRate * deltaTime);
 
+    float dynamicLoadDelta[4] = {};
+    float averageDynamicLoad = 0.0f;
+    bool allWheelsGrounded = true;
+
+    for (int i = 0; i < 4; i++)
+    {
+        float springLoad = max(0.0f, m_wheels[i].suspensionForce);
+        float baseLoad = (i < 2) ? staticFrontLoad : staticRearLoad;
+
+        dynamicLoadDelta[i] = springLoad - baseLoad;
+        averageDynamicLoad += dynamicLoadDelta[i];
+
+        if (!m_wheels[i].isGrounded)
+            allWheelsGrounded = false;
+    }
+
+    averageDynamicLoad *= 0.25f;
+
+    float rideHeightLoadTransfer = clamp(
+        m_vehicle.suspensionRestLength / referenceRideHeight,
+        0.50f, 2.00f);
+
     for (int i = 0; i < 4; i++)
     {
         advice.friction[i].active = false;
@@ -380,7 +448,17 @@ PhysicsAdvice Handling::CalculateFriction(float steeringInput, const btTransform
         float springLoad = max(0.0f, m_wheels[i].suspensionForce);
         float baseLoad = (i < 2) ? staticFrontLoad : staticRearLoad;
         float aeroLoad = (i < 2) ? frontAeroPerWheel : rearAeroPerWheel;
+        
         float dynamicDelta = springLoad - baseLoad;
+
+        if (allWheelsGrounded)
+        {
+            float redistribution = dynamicDelta - averageDynamicLoad;
+
+            dynamicDelta = averageDynamicLoad +
+                           redistribution * rideHeightLoadTransfer;
+        }
+
         float rawLoad = baseLoad + aeroLoad + dynamicDelta * m_vehicle.loadTransferStrength;
         float effectiveLoad = clamp(rawLoad, 0.0f, 45000.0f);
 
@@ -429,8 +507,10 @@ PhysicsAdvice Handling::CalculateFriction(float steeringInput, const btTransform
         float telemetryVx = 0.0f;
         float telemetryVy = 0.0f;
 
+        float oppositeSlip = m_vehicle.OppositeSlip;
+
                 float frictionForceScalar = m_tyres[i].Update(tyreLoad, slipAngle, speedKMH, currentVx, currentVy, currentWheelTheta, currentWheelMu, telemetryVx, telemetryVy, camberDeg, i, slipRatio, deltaTime, tireForwardVel,
-                                                      tireSlipVel);
+                                                      tireSlipVel, bodySlipAngle, m_bodySlipGrowthRate, steeringAngle, oppositeSlip);
 
         m_wheels[i].lateralForce = frictionForceScalar;
 

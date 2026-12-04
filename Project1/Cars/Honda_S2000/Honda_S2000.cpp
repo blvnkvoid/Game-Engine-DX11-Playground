@@ -35,6 +35,8 @@ VehicleDefinition S2000::CreateDefinition()
 
     car.frontGripModifier = 1.07f;
     car.rearGripModifier = 1.07f;
+
+    car.OppositeSlip = 0.0f;
     // ---------------------------------------------------------
     // 2. Aero
     // ---------------------------------------------------------

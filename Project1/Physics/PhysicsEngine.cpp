@@ -100,6 +100,14 @@ void PhysicsEngine::SetVehicleDefinition(const VehicleDefinition &definition)
 void PhysicsEngine::SetStartTransform(const btTransform &transform)
 {
     m_startTransform = transform;
+
+    constexpr float referenceRideHeight = 0.70f;
+
+    float heightOffset =
+        m_vehicle.suspensionRestLength - referenceRideHeight;
+
+    m_startTransform.getOrigin().setY(
+        m_startTransform.getOrigin().y() + heightOffset);
 }
 
 void PhysicsEngine::SetTrackTiming(const TrackTimingEntry &timing)
@@ -706,7 +714,13 @@ void PhysicsEngine::StepPhysics(float fixedDt, SharedVehicleInputs inputs)
     {
         constexpr float airDensity = 1.225f;
         float dynamicPressure = 0.5f * airDensity * speed * speed;
-        float dragMagnitude = dynamicPressure * m_vehicle.dragCoefficient;
+        constexpr float referenceBodyHeight = 1.30f;
+
+        float bodyHeightDragMultiplier =
+            m_vehicle.bodyHeight / referenceBodyHeight;
+
+        float dragMagnitude =
+            dynamicPressure * m_vehicle.dragCoefficient * bodyHeightDragMultiplier;
         btVector3 dragForce = -velocity.normalized() * dragMagnitude;
         m_carBody->applyCentralForce(dragForce);
         g_DebugTelemetry.dragMagnitude = dragMagnitude;

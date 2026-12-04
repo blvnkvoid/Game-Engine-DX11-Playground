@@ -33,6 +33,7 @@ VehicleDefinition Mx5::CreateDefinition()
     car.understeerModifier = 0.25f;
     //car.frontGripModifier = ? ;
     //car.rearGripModifier = ? ;
+    car.OppositeSlip = 0.0f;
 
     // ---------------------------------------------------------
     // 2. Aero - approximate coefficients for the current model

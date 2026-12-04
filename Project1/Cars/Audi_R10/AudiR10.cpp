@@ -26,7 +26,12 @@ VehicleDefinition R10::CreateDefinition()
     car.wheelOffsets[2] = btVector3(-(car.Offset_X), -(car.Offset_Y), -(car.Offset_Z_Back));
     car.wheelOffsets[3] = btVector3(car.Offset_X, -(car.Offset_Y), -(car.Offset_Z_Back));
 
-    
+    car.frontGripModifier = 1.03f;
+    car.rearGripModifier = 1.05f;
+    car.understeerModifier = 0.25f;
+
+    car.OppositeSlip = 0.0f;
+
     // ---------------------------------------------------------
     // 2. Aero
     // ---------------------------------------------------------
@@ -38,18 +43,20 @@ VehicleDefinition R10::CreateDefinition()
     // 3. Engine
     // ---------------------------------------------------------
     car.engine.idleRPM = 900.0f;
-    car.engine.redlineRPM = 5200.0f;
-    car.engine.limiterRPM = 5400.0f;
-    car.engine.maxTorque = 1150.0f;
-    car.engineBrakeTorque = 260.0f;
+    car.engine.redlineRPM = 5000.0f;
+    car.engine.limiterRPM = 5200.0f;
+    car.engine.maxTorque = 1200.0f;
+    car.engineBrakeTorque = 180.0f;
 
-    car.engine.torqueCurveCount = 6;
-    car.engine.torqueCurve[0] = { 1000.0f, 0.48f };
-    car.engine.torqueCurve[1] = { 1800.0f, 0.82f };
-    car.engine.torqueCurve[2] = { 2500.0f, 1.00f };
-    car.engine.torqueCurve[3] = { 3500.0f, 0.96f };
-    car.engine.torqueCurve[4] = { 4500.0f, 0.82f };
-    car.engine.torqueCurve[5] = { 5200.0f, 0.62f };
+    car.engine.torqueCurveCount = 8;
+    car.engine.torqueCurve[0] = {900.0f, 0.40f};
+    car.engine.torqueCurve[1] = {1500.0f, 0.75f};
+    car.engine.torqueCurve[2] = {2000.0f, 0.95f};
+    car.engine.torqueCurve[3] = {2500.0f, 1.00f};
+    car.engine.torqueCurve[4] = {3500.0f, 0.99f};
+    car.engine.torqueCurve[5] = {4000.0f, 0.97f};
+    car.engine.torqueCurve[6] = {4500.0f, 0.85f};
+    car.engine.torqueCurve[7] = {5000.0f, 0.70f};
 
     // ---------------------------------------------------------
     // 4. Gearbox / drivetrain
@@ -57,18 +64,18 @@ VehicleDefinition R10::CreateDefinition()
     car.frontTorqueDistribution = 0.0f;
     car.rearTorqueDistribution = 1.0f;
 
-    car.gearbox.finalDrive = 2.40f;
-    car.gearbox.gearCount = 8;
+    car.gearbox.finalDrive = 3.00f;
+    car.gearbox.gearCount = 6;
 
     car.gearbox.gearRatios[0] = -3.10f;
     car.gearbox.gearRatios[1] = 0.00f;
-    car.gearbox.gearRatios[2] = 2.85f;
-    car.gearbox.gearRatios[3] = 1.92f;
-    car.gearbox.gearRatios[4] = 1.42f;
-    car.gearbox.gearRatios[5] = 1.12f;
-    car.gearbox.gearRatios[6] = 0.92f;
-    car.gearbox.gearRatios[7] = 0.76f;
-    car.gearbox.gearRatios[8] = 1.0f;
+    car.gearbox.gearRatios[2] = 2.10f;
+    car.gearbox.gearRatios[3] = 1.48f;
+    car.gearbox.gearRatios[4] = 1.14f;
+    car.gearbox.gearRatios[5] = 0.88f;
+    car.gearbox.gearRatios[6] = 0.65f;
+    car.gearbox.gearRatios[7] = 0.00f;
+    car.gearbox.gearRatios[8] = 0.00f;
 
     // ---------------------------------------------------------
     // 5. Differential
@@ -87,7 +94,7 @@ VehicleDefinition R10::CreateDefinition()
 
     car.loadResponseRate = 48.0f;
     car.slipResponseRate = 58.0f;
-    car.loadTransferStrength = 0.55f;
+    car.loadTransferStrength = 0.80f;
 
     // ---------------------------------------------------------
     // 7. Brakes
@@ -99,31 +106,32 @@ VehicleDefinition R10::CreateDefinition()
     // ---------------------------------------------------------
     // 8. Suspension
     // ---------------------------------------------------------
-    car.suspensionRestLength = 0.50f;
+    car.suspensionRestLength = 0.40f;
 
-    car.frontARBStiffness = 11500.0f;
-    car.rearARBStiffness = 9800.0f;
+    car.frontARBStiffness = 15000.0f;
+    car.rearARBStiffness = 13000.0f;
 
-    car.suspension.frontSpringRate = 56000.0f;
-    car.suspension.rearSpringRate = 64000.0f;
+    car.suspension.frontSpringRate = 110000.0f;
+    car.suspension.rearSpringRate = 125000.0f;
 
-    car.suspension.frontSlowBump = 2300.0f;
-    car.suspension.frontFastBump = 1500.0f;
-    car.suspension.frontFastBumpThreshold = 0.102f;
-    car.suspension.frontRebound = 4500.0f;
-    car.suspension.frontFastRebound = 2800.0f;
-    car.suspension.frontFastReboundThreshold = 0.122f;
+    car.suspension.frontSlowBump = 4500.0f;
+    car.suspension.frontFastBump = 2900.0f;
+    car.suspension.frontFastBumpThreshold = 0.10f;
+    car.suspension.frontRebound = 7000.0f;
+    car.suspension.frontFastRebound = 4500.0f;
+    car.suspension.frontFastReboundThreshold = 0.12f;
 
-    car.suspension.rearSlowBump = 2800.0f;
-    car.suspension.rearFastBump = 1800.0f;
-    car.suspension.rearFastBumpThreshold = 0.102f;
-    car.suspension.rearRebound = 5400.0f;
-    car.suspension.rearFastRebound = 3400.0f;
-    car.suspension.rearFastReboundThreshold = 0.122f;
+    car.suspension.rearSlowBump = 5000.0f;
+    car.suspension.rearFastBump = 3200.0f;
+    car.suspension.rearFastBumpThreshold = 0.10f;
+    car.suspension.rearRebound = 7800.0f;
+    car.suspension.rearFastRebound = 5000.0f;
+    car.suspension.rearFastReboundThreshold = 0.12f;
 
-    car.suspension.bumpStopRate = 90000.0f;
-    car.suspension.bumpStopStart = 0.86f;
-    car.suspension.dampingScale = 0.68f;
+    car.suspension.bumpStopRate = 240000.0f;
+    car.suspension.bumpStopStart = 0.75f;
+    car.suspension.dampingScale = 0.85f;
+
 
     // ---------------------------------------------------------
     // 9. Tyres
@@ -137,11 +145,11 @@ VehicleDefinition R10::CreateDefinition()
     car.frontTyres.frontWheelInertia = 1.35f;
     car.frontTyres.tyreWidth = 0.330f;
 
-    car.rearTyres.tyreWidth = 0.360f;
+    car.rearTyres.tyreWidth = 0.370f;
     car.rearTyres.staticCamber = -3.1f;
     car.rearTyres.camberGripStrength = 0.10f;
     car.rearTyres.CamberGain = -20.0f;
-    car.rearTyres.wheelRadius = 0.345f;
+    car.rearTyres.wheelRadius = 0.355f;
     car.rearTyres.rearWheelInertia = 1.55f;
 
 

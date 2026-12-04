@@ -40,6 +40,9 @@ class Handling
     float m_currentRearLockTorque = 0.0f;
     float m_wheelSteeringAngles[4] = {};
     bool rWasPressed = false;
+    float m_previousBodySlipAngle = 0.0f;
+    float m_bodySlipGrowthRate = 0.0f;
+    bool m_bodySlipHistoryValid = false;
     btVector3 m_lastVelocity = btVector3(0, 0, 0);
     float wheelDriveTorque[4];
     WheelInfo m_wheels[4];

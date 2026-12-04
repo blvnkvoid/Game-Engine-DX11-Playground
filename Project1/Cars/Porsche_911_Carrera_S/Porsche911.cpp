@@ -1,24 +1,24 @@
 #include "Porsche911.h"
+#include "../TyreCompounds.h"
 
 VehicleDefinition Porsche911::CreateDefinition()
 {
     VehicleDefinition car;
-
     // ---------------------------------------------------------
     // 1. Mass / chassis
     // ---------------------------------------------------------
     car.mass = 1500.0f;
     car.frontWeightDistribution = 0.38f;
-    car.yawInertiaScale = 1.00f;
-    car.pitchInertiaScale = 1.00f;
-    car.rollInertiaScale = 1.00f;
-    car.yawDamping = 0.0f;
-    car.bodyLength = 4.427f;
+    car.yawInertiaScale = 1.0f;
+    car.pitchInertiaScale = 1.0f;
+    car.rollInertiaScale = 1.0f;
+    car.yawDamping = 100.0f;
+    car.bodyLength = 4.491f;
     car.bodyHeight = 1.295f;
     car.Offset_X = 0.95f;
     car.Offset_Y = 0.15f;
-    car.Offset_Z_Front = 1.407f;
-    car.Offset_Z_Back = 0.863f;
+    car.Offset_Z_Front = 1.519f;
+    car.Offset_Z_Back = 0.931f;
     car.Offset_Z = car.Offset_Z_Front + car.Offset_Z_Back;
 
     car.wheelOffsets[0] = btVector3(-(car.Offset_X), -(car.Offset_Y), car.Offset_Z_Front);
@@ -26,6 +26,11 @@ VehicleDefinition Porsche911::CreateDefinition()
     car.wheelOffsets[2] = btVector3(-(car.Offset_X), -(car.Offset_Y), -(car.Offset_Z_Back));
     car.wheelOffsets[3] = btVector3(car.Offset_X, -(car.Offset_Y), -(car.Offset_Z_Back));
 
+    car.frontGripModifier = 1.00f;
+    car.rearGripModifier = 1.10f;
+    car.understeerModifier = 0.25f;
+
+    car.OppositeSlip = 0.0f;
     // ---------------------------------------------------------
     // 2. Aero
     // ---------------------------------------------------------
@@ -33,22 +38,25 @@ VehicleDefinition Porsche911::CreateDefinition()
     car.frontDownforceCoeff = 0.010f;
     car.rearDownforceCoeff = 0.080f;
 
+
     // ---------------------------------------------------------
     // 3. Engine
     // ---------------------------------------------------------
     car.engine.idleRPM = 900.0f;
-    car.engine.redlineRPM = 7500.0f;
-    car.engine.limiterRPM = 7600.0f;
-    car.engine.maxTorque = 500.0f;
+    car.engine.redlineRPM = 7800.0f;
+    car.engine.limiterRPM = 8000.0f;
+    car.engine.maxTorque = 440.0f;
     car.engineBrakeTorque = 200.0f;
 
-    car.engine.torqueCurveCount = 6;
-    car.engine.torqueCurve[0] = { 900.0f,  0.45f };
-    car.engine.torqueCurve[1] = { 1800.0f, 0.75f };
-    car.engine.torqueCurve[2] = { 2500.0f, 1.00f };
-    car.engine.torqueCurve[3] = { 5200.0f, 1.00f };
-    car.engine.torqueCurve[4] = { 6500.0f, 0.92f };
-    car.engine.torqueCurve[5] = { 7500.0f, 0.78f };
+    car.engine.torqueCurveCount = 8;
+    car.engine.torqueCurve[0] = {900.0f, 0.40f};
+    car.engine.torqueCurve[1] = {1800.0f, 0.68f};
+    car.engine.torqueCurve[2] = {3000.0f, 0.85f};
+    car.engine.torqueCurve[3] = {4000.0f, 0.94f};
+    car.engine.torqueCurve[4] = {5600.0f, 1.00f};
+    car.engine.torqueCurve[5] = {6500.0f, 0.96f};
+    car.engine.torqueCurve[6] = {7400.0f, 0.86f};
+    car.engine.torqueCurve[7] = {7800.0f, 0.80f};
 
     // ---------------------------------------------------------
     // 4. Gearbox / drivetrain
@@ -72,11 +80,11 @@ VehicleDefinition Porsche911::CreateDefinition()
     // ---------------------------------------------------------
     // 5. Differential
     // ---------------------------------------------------------
-    car.lockStrength = 120.0f;
-    car.preload = 250.0f;
-    car.diffMaxLockTorque = 800.0f;
-    car.diffLoadBiasStrength = 800.0f;
-    car.diffMaxLoadBiasTorque = 300.0f;
+    car.lockStrength = 45.0f;
+    car.preload = 80.0f;
+    car.diffMaxLockTorque = 400.0f;
+    car.diffLoadBiasStrength = 350.0f;
+    car.diffMaxLoadBiasTorque = 150.0f;
 
     // ---------------------------------------------------------
     // 6. Steering / response
@@ -94,7 +102,6 @@ VehicleDefinition Porsche911::CreateDefinition()
     car.brakeBiasFront = 0.57f;
     car.brakeBiasRear = 0.43f;
     car.brakeTorqueStrength = 7000.0f;
-    
 
     // ---------------------------------------------------------
     // 8. Suspension
@@ -128,7 +135,6 @@ VehicleDefinition Porsche911::CreateDefinition()
     // ---------------------------------------------------------
     // 9. Tyres
     // ---------------------------------------------------------
-
 
     ApplyTyreCompound(car.frontTyres, TyreCompound::R3_RacingMedium);
     ApplyTyreCompound(car.rearTyres, TyreCompound::R3_RacingMedium);
@@ -179,7 +185,6 @@ VehicleDefinition Porsche911::CreateDefinition()
     return car;
 }
 
-
 CameraDefinition Porsche911::CreateCameraDefinition()
 {
     CameraDefinition camera;
@@ -195,7 +200,7 @@ CameraDefinition Porsche911::CreateCameraDefinition()
     camera.bumperHeight = 0.7f;
     camera.bumperDistance = 4.0f;
     camera.bumperPitchDeg = 5.0f;
-    
+
     camera.cockpitHeight = 0.4f;
     camera.cockpitDistance = -0.8f;
     camera.cockpitPitchDeg = 5.0f;
@@ -203,7 +208,6 @@ CameraDefinition Porsche911::CreateCameraDefinition()
     camera.cockpitOffsetX = -0.3f;
     camera.cockpitOffsetY = 0.0f;
     camera.cockpitOffsetZ = 0.0f;
-
 
     return camera;
 }

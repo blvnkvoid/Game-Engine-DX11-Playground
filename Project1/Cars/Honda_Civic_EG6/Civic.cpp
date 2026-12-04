@@ -31,6 +31,7 @@ VehicleDefinition Civic::CreateDefinition()
     car.understeerModifier = 0.0f;
     car.frontGripModifier = 0.95f;
     car.rearGripModifier = 0.94f;
+    car.OppositeSlip = 0.0f;
 
     // ---------------------------------------------------------
     // 2. Aero

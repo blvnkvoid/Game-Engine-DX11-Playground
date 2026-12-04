@@ -404,6 +404,8 @@ struct VehicleDefinition
     float rearGripModifier = 1.0f;
     float understeerModifier = 1.0f;
 
+    float OppositeSlip = 0.0f;
+
     EngineDefinition engine;
     GearboxDefinition gearbox;
     TyreDefinition frontTyres;

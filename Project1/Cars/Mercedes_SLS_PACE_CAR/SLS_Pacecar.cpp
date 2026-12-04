@@ -29,6 +29,8 @@ VehicleDefinition SLS_Pacecar::CreateDefinition()
     car.wheelOffsets[2] = btVector3(-(car.Offset_X), -(car.Offset_Y), -(car.Offset_Z_Back));
     car.wheelOffsets[3] = btVector3(car.Offset_X, -(car.Offset_Y), -(car.Offset_Z_Back));
 
+    car.OppositeSlip = 0.0f;
+
     // ---------------------------------------------------------
     // 2. Aero
     // ---------------------------------------------------------

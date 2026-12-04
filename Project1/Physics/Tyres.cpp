@@ -80,7 +80,8 @@ void Tire::SetTyreDefinition(const TyreDefinition &definition)
 float Tire::Update(float verticalLoad, float slipAngle, float speed_kmh,
                    float localVx, float localVy, float &outTheta, float &outFrictionCoeff,
                    float &outVx, float &outVy, float camberDeg, int wheelIndex,
-                   float slipRatio, float deltaTime, float roadForwardVel, float roadSideVel)
+                   float slipRatio, float deltaTime, float roadForwardVel, float roadSideVel, float /*bodySlipAngle*/,
+                   float /*bodySlipGrowthRate*/, float /*steeringAngle*/, float oppositeSlip)
 {
     static unsigned long long tyreDebugTick = 0;
     if (wheelIndex == 0)
@@ -132,11 +133,17 @@ float Tire::Update(float verticalLoad, float slipAngle, float speed_kmh,
         longitudinalMu * 1.08f);
 
     const float maxLongitudinalFriction = (std::max)(0.0f, loadSensitiveLongitudinalMu * Fz * camberEffect);
+    // Front Stiffness 1.0: static, vehicle-gated slip prevention.
+    constexpr float frontStiffnessScale = 0.25f;
+    const float stiffnessMultiplier = oppositeSlip > 0.0f && wheelIndex < 2
+                                          ? 1.0f
+                                          : 1.0f;
     const float effectiveStiffness = m_tyre.stiffness *
-                                     std::pow(Fz / kReferenceLoad, kStiffnessExponent);
+                                     std::pow(Fz / kReferenceLoad, kStiffnessExponent) * stiffnessMultiplier;
 
     const TyreCurveData &curve =
         GetTyreCompoundData(m_tyre.tyreCompound).lateralCurve;
+
     float theta = 0.0f;
     const float lateralMagnitude = EvaluateLateralCurve(
         std::fabs(slipAngle), maxFriction, effectiveStiffness, curve, theta);
@@ -167,7 +174,7 @@ float Tire::Update(float verticalLoad, float slipAngle, float speed_kmh,
                 std::exp(-t * t);
     }
 
-float freeLongitudinal =
+    float freeLongitudinal =
         std::copysign(longitudinalGrip * maxLongitudinalFriction, slipRatio);
 
     // Tyre Scrub 1.0
@@ -234,7 +241,6 @@ float freeLongitudinal =
     //const float targetLateral = freeLateral;
     const float targetLongitudinal = freeLongitudinal * coupledScale;
 
-
     // Dynamic tyre relaxation.
     constexpr float relaxationLoadSensitivity = 0.30f;
 
@@ -291,7 +297,6 @@ float freeLongitudinal =
     }
     m_longitudinalForce = Approach(m_longitudinalForce, targetLongitudinal, longitudinalRate, dt);
 
-    
     float lateralForce = m_latForceBuffer;
     float longitudinalForce = m_longitudinalForce;
 

@@ -31,6 +31,8 @@ car.frontGripModifier = 1.00f;
 car.rearGripModifier = 1.06f;
 car.understeerModifier = 0.25f;
 
+car.OppositeSlip = 0.0f;
+
 // ---------------------------------------------------------
 // 2. Aero
 // ---------------------------------------------------------
