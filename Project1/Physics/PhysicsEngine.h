@@ -1,5 +1,5 @@
 ﻿#pragma once
-#include "Handling.h"
+#include "Suspension.h"
 #include "../Cars/Audi_R8_LMS/AudiR8.h"
 #include "../Cars/Porsche_911_Carrera_S/Porsche911.h"
 #include "../Cars/Honda_Civic_EG6/Civic.h"
@@ -7,7 +7,11 @@
 #include <bullet/BulletCollision/CollisionDispatch/btInternalEdgeUtility.h>
 #include "../UI/TrackTiming.h"
 #include "TelemetryRecorder.h"
+#include "Wheel.h"
 #include "BulletDebugDrawer.h"
+#include "TorqueManager.h"
+#include "Brakes.h"
+#include "Tyres.h"
 
 #pragma warning(push)
 #pragma warning(disable : 26451) // Arithmetic overflow (the one you just found)
@@ -39,7 +43,7 @@ class PhysicsEngine
     }
     bool m_needsReset = false;
     void SetVehicleDefinition(const VehicleDefinition &definition);
-    void SetHandling(Handling *handling);
+    void SetSuspension(Suspension *suspension);
     void TeleportCar(float x, float y, float z);
     void SetTrackTiming(const TrackTimingEntry &timing);
     void SetStartTransform(const btTransform &transform);
@@ -142,6 +146,39 @@ class PhysicsEngine
 
     bool GetGroundHeight(float x, float z, float &groundHeight) const;
 
+    void SetWheel(Wheel *wheel)
+    {
+        m_wheel = wheel;
+    }
+
+    void SetBrakes(Brakes *brakes)
+    {
+        m_brakes = brakes;
+    }
+
+    void SetTyres(Tyres *tyres)
+    {
+        m_tyres = tyres;
+    }
+
+    PhysicsAdvice CalculateDrivingForces(
+        float throttle,
+        float brake,
+        const btTransform &tr,
+        float currentSpeed,
+        float deltaTime,
+        const VehicleDefinition &definition);
+
+    PhysicsAdvice CombinedForces(
+        float steeringInput,
+        const btTransform &tr,
+        float currentSpeed,
+        float carMass,
+        float throttle,
+        float brake,
+        float deltaTime);
+
+    void SetConfiguredVehicleDefinition(const VehicleDefinition &definition);
 
   private:
     btDefaultCollisionConfiguration *m_collisionConfig;
@@ -151,7 +188,7 @@ class PhysicsEngine
     btDiscreteDynamicsWorld *m_dynamicsWorld;
     btRigidBody *m_carBody;
     btRigidBody *m_groundBody;
-    Handling *m_handling;
+    Suspension *m_suspension;
     std::vector<btCollisionShape *> m_collisionShapes;
     std::vector<btDefaultMotionState *> m_motionStates;
     std::vector<btRigidBody *> m_trackBodies;
@@ -167,5 +204,12 @@ class PhysicsEngine
 
     BulletDebugDrawer m_debugDrawer;
 
+    Wheel *m_wheel = nullptr;
+    TorqueManager m_torqueManager;
+    Brakes *m_brakes = nullptr;
+    Tyres *m_tyres = nullptr;
+    VehicleDefinition m_configuredVehicle;
+    bool rWasPressed = false;
 
+    bool CheckResetRequested();
 };

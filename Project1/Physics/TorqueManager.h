@@ -10,6 +10,8 @@ public:
     void ShiftDown();
     int GetCurrentGear();
     void SetVehicleDefinition(const VehicleDefinition& definition);
+    void SetWheels(WheelInfo *wheels);
+    TorqueOutput CalculateDriveTorque(float throttle, float deltaTime);
 
 private:
     float m_maxTorque;
@@ -24,6 +26,22 @@ private:
     float GetTorqueAtRPM(float rpm);
     EngineDefinition  m_engine;
     GearboxDefinition  m_gearbox;
+    WheelInfo *m_wheels = nullptr;
+
+    VehicleDefinition m_vehicle;
+
+    float m_currentFrontLockTorque = 0.0f;
+    float m_currentRearLockTorque = 0.0f;
+
+    void ApplyFrontLimitedSlipDifferential(
+        float &frontLeftTorque,
+        float &frontRightTorque,
+        float deltaTime);
+
+    void ApplyRearLimitedSlipDifferential(
+        float &rearLeftTorque,
+        float &rearRightTorque,
+        float deltaTime);
 };
 
 

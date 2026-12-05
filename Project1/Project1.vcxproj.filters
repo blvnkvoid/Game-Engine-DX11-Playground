@@ -252,9 +252,6 @@
     <ClCompile Include="Sky\Sun.cpp">
       <Filter>Source Files\Sky</Filter>
     </ClCompile>
-    <ClCompile Include="Physics\Handling.cpp">
-      <Filter>Source Files\Physics</Filter>
-    </ClCompile>
     <ClCompile Include="Physics\PhysicsEngine.cpp">
       <Filter>Source Files\Physics</Filter>
     </ClCompile>
@@ -269,6 +266,18 @@
     </ClCompile>
     <ClCompile Include="Cars\Honda_S2000\Honda_S2000.cpp">
       <Filter>Source Files\Cars</Filter>
+    </ClCompile>
+    <ClCompile Include="Physics\Suspension.cpp">
+      <Filter>Source Files\Physics</Filter>
+    </ClCompile>
+    <ClCompile Include="Physics\Steering.cpp">
+      <Filter>Source Files\Physics</Filter>
+    </ClCompile>
+    <ClCompile Include="Physics\Brakes.cpp">
+      <Filter>Source Files\Physics</Filter>
+    </ClCompile>
+    <ClCompile Include="Physics\Wheel.cpp">
+      <Filter>Source Files\Physics</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
@@ -476,9 +485,6 @@
     <ClInclude Include="Graphics\SharedMaterialLoader.h">
       <Filter>Source Files\Graphics</Filter>
     </ClInclude>
-    <ClInclude Include="Physics\Handling.h">
-      <Filter>Source Files\Physics</Filter>
-    </ClInclude>
     <ClInclude Include="Physics\PhysicsEngine.h">
       <Filter>Source Files\Physics</Filter>
     </ClInclude>
@@ -520,6 +526,18 @@
     </ClInclude>
     <ClInclude Include="Cars\Honda_S2000\Honda_S2000.h">
       <Filter>Source Files\Cars</Filter>
+    </ClInclude>
+    <ClInclude Include="Physics\Suspension.h">
+      <Filter>Source Files\Physics</Filter>
+    </ClInclude>
+    <ClInclude Include="Physics\Steering.h">
+      <Filter>Source Files\Physics</Filter>
+    </ClInclude>
+    <ClInclude Include="Physics\Brakes.h">
+      <Filter>Source Files\Physics</Filter>
+    </ClInclude>
+    <ClInclude Include="Physics\Wheel.h">
+      <Filter>Source Files\Physics</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

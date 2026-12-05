@@ -47,6 +47,21 @@ void PhysicsEngine::Initialize()
     m_dynamicsWorld->getSolverInfo().m_erp2 = 0.02f;
 }
 
+void PhysicsEngine::SetConfiguredVehicleDefinition(
+    const VehicleDefinition &definition)
+{
+    m_configuredVehicle = definition;
+
+    m_torqueManager.SetVehicleDefinition(definition);
+    m_torqueManager.SetWheels(m_wheel->GetWheels());
+
+    m_tyres->SetVehicleDefinition(definition);
+
+    m_wheel->SetVehicleDefinition(definition);
+
+    m_tyres->ResetBodySlipHistory();
+}
+
 bool PhysicsEngine::GetGroundHeight(
     float x,
     float z,
@@ -115,9 +130,9 @@ void PhysicsEngine::SetTrackTiming(const TrackTimingEntry &timing)
     m_timing = timing;
 }
 
-void PhysicsEngine::SetHandling(Handling *handling)
+void PhysicsEngine::SetSuspension(Suspension *suspension)
 {
-    m_handling = handling;
+    m_suspension = suspension;
 }
 
 void PhysicsEngine::TeleportCar(float x, float y, float z)
@@ -179,7 +194,8 @@ void PhysicsEngine::CreatePhysicsWorld()
     static_cast<PlanarCollisionWorld *>(m_dynamicsWorld)
         ->SetPlanarVehicle(m_carBody);
 
-    m_handling->SetPhysicsPointers(m_carBody);
+    m_tyres->SetPhysicsPointers(m_carBody);
+    m_suspension->SetPhysicsPointers(m_carBody);
 
     m_carBody->setMassProps(m_vehicle.mass, localInertia);
     m_carBody->updateInertiaTensor();
@@ -360,6 +376,131 @@ auto HorizontalDistance = [](const btVector3 &a, const btVector3 &b)
     return std::sqrt(dx * dx + dz * dz);
 };
 
+PhysicsAdvice PhysicsEngine::CalculateDrivingForces(
+    float throttle,
+    float brake,
+    const btTransform &tr,
+    float currentSpeed,
+    float deltaTime,
+    const VehicleDefinition &definition)
+{
+    WheelInfo *wheels = m_wheel->GetWheels();
+
+    const bool handbrake =
+        Input::GetCurrentInputs().handbrake;
+
+    TorqueOutput torque =
+        m_torqueManager.CalculateDriveTorque(throttle, deltaTime);
+
+    int currentGear = m_torqueManager.GetCurrentGear();
+
+    for (int i = 0; i < 4; i++)
+    {
+        float wheelDir =
+            (wheels[i].angularVelocity >= 0.0f)
+                ? 1.0f
+                : -1.0f;
+
+        float wheelRadius = (i < 2)
+                                ? m_configuredVehicle.frontTyres.wheelRadius
+                                : m_configuredVehicle.rearTyres.wheelRadius;
+        wheels[i].driveTorque = torque.wheelTorque[i];
+
+        wheels[i].brakeTorque =
+            m_brakes->CalculateBrakeTorque(
+                i, brake, handbrake, wheelRadius,
+                wheels[i].angularVelocity);
+
+        float brakeTorque =
+            wheels[i].brakeTorque * wheelDir;
+
+        m_wheel->UpdateWheel(
+            i, wheelRadius,
+            m_tyres->GetLongitudinalForce(i),
+            deltaTime);
+
+        g_DebugTelemetry.brakeTorque[i] = brakeTorque;
+    }
+
+    return m_tyres->CalculateLongitudinalForces(
+        throttle, brake, tr, deltaTime);
+}
+
+
+PhysicsAdvice PhysicsEngine::CombinedForces(float steeringInput, const btTransform &tr, float currentSpeed, float carMass, float throttle, float brake, float deltaTime)
+{
+    WheelInfo *wheels = m_wheel->GetWheels();
+    PhysicsAdvice lateralAdvice = m_tyres->CalculateFriction(steeringInput, tr, currentSpeed, carMass, throttle, brake, deltaTime);
+    PhysicsAdvice driveAdvice = CalculateDrivingForces(throttle, brake, tr, currentSpeed, deltaTime, m_vehicle);
+    PhysicsAdvice combinedAdvice = {};
+
+    for (int i = 0; i < 4; i++)
+    {
+        combinedAdvice.friction[i].active = false;
+        combinedAdvice.friction[i].force = btVector3(0, 0, 0);
+        combinedAdvice.friction[i].offset = btVector3(0, 0, 0);
+
+        if (!lateralAdvice.friction[i].active && !driveAdvice.friction[i].active)
+        {
+            continue;
+        }
+
+        btVector3 lateralForce = lateralAdvice.friction[i].force;
+        btVector3 longForce = driveAdvice.friction[i].force;
+        btVector3 combinedForce = lateralForce + longForce;
+
+        float effectiveLoad = wheels[i].normalLoad;
+        float mu = g_DebugTelemetry.surfaceMu[i];
+        float maxGrip = effectiveLoad * mu;
+
+        float latMag = lateralForce.length();
+        float longMag = longForce.length();
+        float total = sqrt(latMag * latMag + longMag * longMag);
+
+        combinedAdvice.friction[i].force = combinedForce;
+        combinedAdvice.friction[i].offset = lateralAdvice.friction[i].active ? lateralAdvice.friction[i].offset : driveAdvice.friction[i].offset;
+        combinedAdvice.friction[i].active = true;
+
+        if (currentSpeed > 100.0f)
+        {
+            static unsigned long long combinedDebugCounter[4] = {};
+            if (++combinedDebugCounter[i] % 12ULL == 0ULL)
+            {
+                const btVector3 localLat = tr.getBasis().transpose() * lateralForce;
+                const btVector3 localLong = tr.getBasis().transpose() * longForce;
+                const btVector3 localCombined = tr.getBasis().transpose() * combinedForce;
+                char dbg[480];
+                snprintf(dbg, sizeof(dbg),
+                         "[PZ][COMBINED][W%d] latLocal=(%.3f,%.3f,%.3f) "
+                         "longLocal=(%.3f,%.3f,%.3f) totalLocal=(%.3f,%.3f,%.3f) "
+                         "gripLimit=%.2f\n",
+                         i,
+                         localLat.x(), localLat.y(), localLat.z(),
+                         localLong.x(), localLong.y(), localLong.z(),
+                         localCombined.x(), localCombined.y(), localCombined.z(), maxGrip);
+                OutputDebugStringA(dbg);
+            }
+        }
+
+        float gripDenominator = max(maxGrip, 0.001f);
+        float wheelRadius = (i < 2) ? m_vehicle.frontTyres.wheelRadius : m_vehicle.rearTyres.wheelRadius;
+
+        g_DebugTelemetry.combinedMaxGrip[i] = maxGrip;
+        g_DebugTelemetry.combinedTotalForce[i] = total;
+
+        g_DebugTelemetry.finalLongitudinalForce[i] = longForce.dot(tr.getBasis().getColumn(2));
+        g_DebugTelemetry.finalLateralForce[i] = lateralForce.length();
+
+        g_DebugTelemetry.longitudinalGripUtilization[i] = longMag / gripDenominator;
+        g_DebugTelemetry.lateralGripUtilization[i] = latMag / gripDenominator;
+        g_DebugTelemetry.combinedGripUtilization[i] = total / gripDenominator;
+        g_DebugTelemetry.reactionTorqueForceMismatch[i] = (wheels[i].tireReactionTorque / wheelRadius) - g_DebugTelemetry.finalLongitudinalForce[i];
+    }
+
+    return combinedAdvice;
+}
+
+
 void PhysicsEngine::Update(float deltaTime, SharedVehicleInputs inputs)
 {
     using Clock = std::chrono::steady_clock;
@@ -407,9 +548,32 @@ void PhysicsEngine::Update(float deltaTime, SharedVehicleInputs inputs)
     }
 }
 
+bool PhysicsEngine::CheckResetRequested()
+{
+    bool rIsDown = GetAsyncKeyState('P') & 0x8000;
+    bool request = (rIsDown && !rWasPressed);
+    rWasPressed = rIsDown;
+
+    if (request)
+    {
+        WheelInfo *wheels = m_wheel->GetWheels();
+
+        for (int i = 0; i < 4; i++)
+        {
+            wheels[i].compression = 0.0f;
+            wheels[i].suspensionForce = 0.0f;
+            wheels[i].isGrounded = false;
+        }
+    }
+
+    m_tyres->ResetBodySlipHistory();
+
+    return request;
+}
+
 void PhysicsEngine::StepPhysics(float fixedDt, SharedVehicleInputs inputs)
 {
-    if (m_handling->CheckResetRequested())
+    if ( CheckResetRequested())
         m_needsReset = true;
 
     if (m_needsReset)
@@ -456,7 +620,7 @@ void PhysicsEngine::StepPhysics(float fixedDt, SharedVehicleInputs inputs)
 
     for (int i = 0; i < 4; i++)
     {
-        btVector3 localOff = m_handling->GetWheelLocalOffset(i);
+        btVector3 localOff = m_wheel->GetWheelLocalOffset(i);
         float raycastOffsetUp = 1.0f;
         float restLength = m_vehicle.suspensionRestLength;
         float droopExtension = 0.1f;
@@ -576,12 +740,12 @@ void PhysicsEngine::StepPhysics(float fixedDt, SharedVehicleInputs inputs)
                 wheelCenter,
                 wheelRadius, groundHeight);
 
-        m_handling->ProcessSuspensionData(i, hit);
+        m_suspension->ProcessSuspensionData(i, hit);
     }
 
     btVector3 carCenter = tr.getOrigin();
     const float MAX_PHYSICS_FORCE = 40000.0f;
-    SuspensionResults suspension = m_handling->CalculateSuspension(fixedDt);
+    SuspensionResults suspension = m_suspension->CalculateSuspension(fixedDt);
 
     for (int i = 0; i < 4; i++)
     {
@@ -596,7 +760,7 @@ void PhysicsEngine::StepPhysics(float fixedDt, SharedVehicleInputs inputs)
         }
     }
 
-    PhysicsAdvice combinedAdvice = m_handling->CombinedForces(inputs.steering, tr, speedKmh, m_carBody->getMass(), inputs.throttle, inputs.brake, fixedDt);
+    PhysicsAdvice combinedAdvice = CombinedForces(inputs.steering, tr, speedKmh, m_carBody->getMass(), inputs.throttle, inputs.brake, fixedDt);
 
     static unsigned long long physicsDebugTick = 0;
     ++physicsDebugTick;
@@ -908,9 +1072,7 @@ void PhysicsEngine::Cleanup()
     m_dispatcher = nullptr;
     delete m_collisionConfig;
     m_collisionConfig = nullptr;
-    delete m_handling;
-    m_handling = nullptr;
-
+    
     for (auto shape : m_collisionShapes)
     {
         if (shape->getShapeType() == TRIANGLE_MESH_SHAPE_PROXYTYPE)

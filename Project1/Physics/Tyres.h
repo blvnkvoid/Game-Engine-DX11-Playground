@@ -1,5 +1,7 @@
 #pragma once
+#include "Steering.h"
 #include "../SharedVehicleTypes.h"
+#include <bullet/btBulletDynamicsCommon.h>
 
 class Tire
 {
@@ -25,4 +27,59 @@ class Tire
     float m_recoveryForce = 0.0f;
     float m_longitudinalOutput = 0.0f; // Limited output, separate from relaxation state
     TyreDefinition m_tyre;
+};
+
+class Tyres
+{
+  public:
+    Tyres();
+    ~Tyres();
+
+    void SetWheels(WheelInfo *wheels);
+    void SetVehicleDefinition(const VehicleDefinition &definition);
+
+    Tire &GetTyre(int wheelIdx)
+    {
+        return m_tyres[wheelIdx];
+    }
+
+    void SetSteering(Steering *steering)
+    {
+        m_steering = steering;
+    }
+
+    void SetPhysicsPointers(btRigidBody *body)
+    {
+        m_carBody = body;
+    }
+
+    void ResetBodySlipHistory();
+
+    PhysicsAdvice CalculateFriction(
+        float steeringInput,
+        const btTransform &tr,
+        float currentSpeed,
+        float carMass,
+        float throttle,
+        float brake,
+        float deltaTime);
+
+    PhysicsAdvice CalculateLongitudinalForces(
+        float throttle,
+        float brake,
+        const btTransform &tr,
+        float deltaTime);
+
+    float GetLongitudinalForce(int wheelIdx) const;
+
+  private:
+    WheelInfo *m_wheels = nullptr;
+    VehicleDefinition m_vehicle;
+    Tire m_tyres[4];
+    Steering *m_steering = nullptr;
+    btRigidBody *m_carBody = nullptr;
+
+    float m_previousBodySlipAngle = 0.0f;
+    float m_bodySlipGrowthRate = 0.0f;
+    bool m_bodySlipHistoryValid = false;
 };

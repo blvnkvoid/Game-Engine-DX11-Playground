@@ -25,7 +25,6 @@
 #include "LogitechSteeringWheelLib.h"
 #include "Input/Input.h"
 #include "Physics/PhysicsEngine.h"  
-#include "Physics/Handling.h"
 #include "Graphics/MapLoader.h"
 #include <string>
 #include "SharedTypes.h"
@@ -58,6 +57,8 @@
 #include "Sky/SkyEngine.h"
 #include "Sky/Sun.h"
 #include "Sky/Clouds.h"
+#include "Physics/Suspension.h"
+#include "Physics/Wheel.h"
 #include "Graphics/SharedMaterialLoader.h"
 #include <tracy/Tracy.hpp>
 
@@ -132,7 +133,11 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
     Camera* camera = new Camera();
     Scene* mainScene = new Scene();
     PhysicsEngine* physics = new PhysicsEngine();
-    Handling* handling = new Handling();
+    Brakes *brakes = new Brakes();
+    Suspension *suspension = new Suspension();
+    Steering *steering = new Steering();
+    Wheel *wheel = new Wheel();
+    Tyres *tyres = new Tyres();
     MapLoader* m_mapTrack = nullptr;
 
     m_mapTrack = new MapLoader();
@@ -263,7 +268,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
                         m_mapTrack = new MapLoader();
                     }
 
-                    physics->SetHandling(handling);
+                    physics->SetSuspension(suspension);
                     LogiSteeringInitialize(true);
 
                     // ---------------------------------------------------------
@@ -333,11 +338,21 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
                         OutputDebugStringA("ERROR: Selected track was not found in g_TrackTable!\n");
                         continue;
                     }
-
+                     
                     GameConfig::activeTrack = trackSelection;
                     engine->ApplyEnvironmentDefinition(environment);
-                    handling->SetPhysicsPointers(physics->GetCarBody());
+     
 
+                    physics->SetWheel(wheel);
+                    physics->SetBrakes(brakes);
+                    physics->SetTyres(tyres);
+                    
+
+                    tyres->SetWheels(wheel->GetWheels());
+                    tyres->SetSteering(steering);
+
+                    
+                    suspension->SetPhysicsPointers(physics->GetCarBody());
                     // ---------------------------------------------------------
                     // Create player vehicle definition
                     // ---------------------------------------------------------
@@ -415,8 +430,11 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
                     audio.  SetVehicleAudioDefinition(car.audio);
                     camera->SetVehicleCameraDefinition(cam);
                     racingHUD.SetVehicleDefinition(car);
-                    handling->SetVehicleDefinition(car);
-
+                    physics->SetConfiguredVehicleDefinition(car);
+                    steering->SetVehicleDefinition(car);
+                    suspension->SetVehicleDefinition(car);
+                    brakes->SetVehicleDefinition(car);
+                    suspension->SetWheels(wheel->GetWheels());
                     // ---------------------------------------------------------
                     // Scene / camera
                     // ---------------------------------------------------------
@@ -646,6 +664,8 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
 
     if (m_mapTrack) delete m_mapTrack;
     delete physics; delete engine; delete camera; delete texMgr;
+    delete suspension; delete brakes; delete steering;
+    delete tyres; delete wheel;
 
     CoUninitialize();
     return (int)msg.wParam;
